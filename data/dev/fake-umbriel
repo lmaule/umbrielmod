@@ -1,0 +1,9 @@
+#!/bin/sh
+# Development stand-in for the umbriel binary: serves a small sample schema
+# and accepts every config. Use with UMBRIELMOD_UMBRIEL=data/dev/fake-umbriel.
+here="$(dirname "$0")"
+case "$1 $2" in
+  "config schema") cat "$here/schema-sample.json" ;;
+  "config validate") echo '{"valid":true,"path":null,"diagnostics":[]}' ;;
+  *) echo "fake-umbriel: unsupported: $*" >&2; exit 2 ;;
+esac

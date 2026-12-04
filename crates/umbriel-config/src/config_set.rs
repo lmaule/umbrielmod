@@ -127,6 +127,29 @@ impl ConfigSet {
         Ok(set)
     }
 
+    /// The current text of every file, for undo.
+    pub fn snapshot(&self) -> Vec<String> {
+        self.files.iter().map(|f| f.doc.to_string()).collect()
+    }
+
+    /// Put back texts taken with [`ConfigSet::snapshot`]. The include
+    /// structure is not re-read, so a snapshot only fits the set it came
+    /// from.
+    pub fn restore(&mut self, snapshot: &[String]) -> Result<()> {
+        assert_eq!(snapshot.len(), self.files.len(), "snapshot from another set");
+        let mut docs = Vec::with_capacity(snapshot.len());
+        for (f, text) in self.files.iter().zip(snapshot) {
+            docs.push(text.parse::<DocumentMut>().map_err(|e| Error::Parse {
+                path: f.path.clone(),
+                message: e.to_string(),
+            })?);
+        }
+        for (f, doc) in self.files.iter_mut().zip(docs) {
+            f.doc = doc;
+        }
+        Ok(())
+    }
+
     /// Re-read every file from disk, dropping unsaved changes.
     pub fn reload(&mut self) -> Result<()> {
         *self = Self::load(&self.files[0].path)?;
@@ -328,6 +351,9 @@ impl ConfigSet {
                 table.insert(leaf, item);
             }
         }
+        if !inline {
+            adopt_child_comments(file.doc.as_table_mut(), parents);
+        }
         Ok(())
     }
 
@@ -415,4 +441,47 @@ fn include_entries(doc: &DocumentMut) -> Vec<(String, bool)> {
         out.extend(strings(opt.get("files")).into_iter().map(|e| (e, true)));
     }
     out
+}
+
+/// When a table that only existed as a parent (`[appearance]` implied by
+/// `[appearance.blur]`) gets its first value, its new header would print
+/// between `[appearance.blur]` and the comments written above it. Move
+/// those comments up to the new header so they stay together.
+fn adopt_child_comments(root: &mut Table, path: &[String]) {
+    let mut table = root;
+    for seg in path {
+        match table.get_mut(seg) {
+            Some(Item::Table(t)) => table = t,
+            _ => return,
+        }
+    }
+    if path.is_empty() || !table.is_implicit() {
+        return;
+    }
+    table.set_implicit(false);
+    let first_child = table
+        .iter_mut()
+        .filter_map(|(_, item)| match item {
+            Item::Table(t) if !t.is_dotted() => Some(t),
+            _ => None,
+        })
+        .filter(|t| t.position().is_some())
+        .min_by_key(|t| t.position());
+    let Some(child) = first_child else { return };
+    let prefix = child
+        .decor()
+        .prefix()
+        .and_then(|p| p.as_str())
+        .unwrap_or("")
+        .to_owned();
+    let position = child.position();
+    if !prefix.trim().is_empty() {
+        child.decor_mut().set_prefix("\n");
+    }
+    if let Some(pos) = position {
+        table.set_position(Some(pos));
+    }
+    if !prefix.trim().is_empty() {
+        table.decor_mut().set_prefix(prefix);
+    }
 }

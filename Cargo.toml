@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/umbriel-config"]
+members = ["crates/umbriel-config", "crates/umbrielmod"]
 
 [workspace.package]
 version = "0.1.0"

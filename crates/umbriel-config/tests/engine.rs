@@ -364,3 +364,32 @@ esac
     };
     assert!(matches!(missing.schema(), Err(Error::Umbriel(_))));
 }
+
+#[test]
+fn snapshot_and_restore_for_undo() {
+    let env = Env::new();
+    let main = env.write("umbriel/config.toml", "# hi\n[general]\nxwayland = true\n");
+    let mut set = ConfigSet::load(&main).unwrap();
+    let before = set.snapshot();
+    set.set(&key("general.xwayland"), false).unwrap();
+    assert!(set.is_modified());
+    set.restore(&before).unwrap();
+    assert!(!set.is_modified());
+    assert_eq!(set.get(&key("general.xwayland")).unwrap().0.as_bool(), Some(true));
+}
+
+#[test]
+fn new_parent_table_keeps_comments_together() {
+    let env = Env::new();
+    let main = env.write(
+        "umbriel/config.toml",
+        "[general]\nxwayland = true\n\n# Appearance\n# Blur settings\n[appearance.blur]\nenabled = true\n",
+    );
+    let mut set = ConfigSet::load(&main).unwrap();
+    set.set(&key("appearance.border_width"), 3).unwrap();
+    save(&mut set, &SkipValidation, &env.backups()).unwrap();
+    assert_eq!(
+        env.read("umbriel/config.toml"),
+        "[general]\nxwayland = true\n\n# Appearance\n# Blur settings\n[appearance]\nborder_width = 3\n\n[appearance.blur]\nenabled = true\n"
+    );
+}
