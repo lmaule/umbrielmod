@@ -101,7 +101,7 @@ switch > slider, switch:checked > slider {
   min-height: 0;
   padding: 2px 0;
 }
-.um-card list.boxed-list > row > box.header > box.title { border-spacing: 1px; padding: 4px 0; }
+.um-card list.boxed-list > row > box.header > box.title { border-spacing: 1px; padding: 4px 0; margin-top: 0; margin-bottom: 0; }
 .um-card list.boxed-list > row:hover { background: none; }
 .um-card row .title {
   font-size: 14px;
