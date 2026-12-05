@@ -28,8 +28,9 @@ fn remember(key: &str, open: bool) {
     OPEN.with(|o| o.borrow_mut().insert(key.to_owned(), open));
 }
 
+/// One collapsible card, as `Page::add` returns it.
 #[derive(Clone)]
-struct Card {
+pub struct Card {
     key: String,
     title: String,
     root: gtk::Box,
@@ -39,7 +40,11 @@ struct Card {
 }
 
 impl Card {
-    fn set_open(&self, open: bool) {
+    pub fn widget(&self) -> &gtk::Box {
+        &self.root
+    }
+
+    pub fn set_open(&self, open: bool) {
         self.revealer.set_reveal_child(open);
         self.chevron.set_icon_name(Some(chevron_icon(open)));
         self.toggle
@@ -55,6 +60,7 @@ pub struct Page {
     root: gtk::Box,
     /// Title row and tabs.
     head: gtk::Box,
+    title_row: gtk::Box,
     cards: Rc<RefCell<Vec<Card>>>,
     tabs: Rc<RefCell<Vec<gtk::ToggleButton>>>,
 }
@@ -91,9 +97,46 @@ impl Page {
             id: id.to_owned(),
             root,
             head,
+            title_row: row,
             cards: Rc::default(),
             tabs: Rc::default(),
         }
+    }
+
+    /// A help button at the end of the title row that opens `url`.
+    pub fn set_help(&self, url: &str) {
+        self.title_row.append(&gtk::Box::builder().hexpand(true).build());
+        let b = gtk::Button::builder()
+            .icon_name("um-help-circle-symbolic")
+            .tooltip_text("Umbriel documentation for this page")
+            .valign(gtk::Align::Center)
+            .css_classes(["flat", "um-help"])
+            .build();
+        b.update_property(&[gtk::accessible::Property::Label("Documentation")]);
+        let url = url.to_owned();
+        b.connect_clicked(move |b| {
+            let window = b.root().and_downcast::<gtk::Window>();
+            gtk::UriLauncher::new(&url).launch(window.as_ref(), gtk::gio::Cancellable::NONE, |_| {});
+        });
+        self.title_row.append(&b);
+    }
+
+    /// Open the card with this title, scroll to it and flash it briefly,
+    /// for a search result's "Show on page".
+    pub fn focus(&self, title: &str) {
+        let cards = self.cards.borrow().clone();
+        let Some(i) = cards.iter().position(|c| c.title == title) else {
+            return;
+        };
+        cards[i].set_open(true);
+        select_tab(&cards, &self.tabs.borrow(), title);
+        let root = cards[i].root.clone();
+        root.add_css_class("um-flash");
+        gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(1600), {
+            let r = root.clone();
+            move || r.remove_css_class("um-flash")
+        });
+        scroll_to(root);
     }
 
     /// Add any widget (status page, link) as it is.
@@ -101,12 +144,13 @@ impl Page {
         self.root.append(w);
     }
 
-    /// Add a group as a collapsible card.
-    pub fn add(&self, group: &adw::PreferencesGroup) {
+    /// Add a group as a collapsible card. A group with no title is added as
+    /// it is, and gives `None`.
+    pub fn add(&self, group: &adw::PreferencesGroup) -> Option<Card> {
         let title = group.title();
         if title.is_empty() {
             self.root.append(group);
-            return;
+            return None;
         }
         let description = group.description().filter(|d| !d.is_empty());
         let suffix = group.header_suffix();
@@ -117,7 +161,8 @@ impl Page {
         let (card, content) = self.card(&title, description.as_deref(), suffix.as_ref(), first);
         content.append(group);
         self.root.append(&card.root);
-        self.cards.borrow_mut().push(card);
+        self.cards.borrow_mut().push(card.clone());
+        Some(card)
     }
 
     fn card(
@@ -246,7 +291,11 @@ fn show_only(cards: &[Card], i: usize) {
         c.set_open(j == i);
     }
     let Some(card) = cards.get(i) else { return };
-    let root = card.root.clone();
+    scroll_to(card.root.clone());
+}
+
+/// Scroll a card to the top of the page.
+fn scroll_to(root: gtk::Box) {
     // Wait for the other cards to finish closing, so the position is final.
     gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(200), move || {
         let Some(sw) = root
@@ -264,8 +313,8 @@ fn show_only(cards: &[Card], i: usize) {
 
 fn chevron_icon(open: bool) -> &'static str {
     if open {
-        "go-up-symbolic"
+        "um-chevron-up-symbolic"
     } else {
-        "go-down-symbolic"
+        "um-chevron-down-symbolic"
     }
 }

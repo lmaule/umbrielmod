@@ -50,7 +50,7 @@ fn autostart(ctx: &Ctx, page: &crate::card::Page) {
             l[i] = r.text().to_string();
             write_autostart(&c, l);
         });
-        let delete = icon_button("user-trash-symbolic", "Remove");
+        let delete = icon_button("um-trash-symbolic", "Remove");
         let (c, list) = (ctx.clone(), commands.clone());
         delete.connect_clicked(move |_| {
             let mut l = list.clone();
@@ -129,7 +129,7 @@ fn environment(ctx: &Ctx, page: &crate::card::Page) {
         let k = key.clone();
         row.connect_apply(move |r| c.set(&k, r.text().as_str()));
         if !managed {
-            let delete = icon_button("user-trash-symbolic", "Remove");
+            let delete = icon_button("um-trash-symbolic", "Remove");
             let c = ctx.clone();
             delete.connect_clicked(move |_| c.apply_and_refresh(|s| s.unset(&key).map(|_| ())));
             row.add_suffix(&delete);

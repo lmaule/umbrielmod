@@ -113,6 +113,62 @@ pub fn move_down(set: &mut ConfigSet, kind: &str, file: usize, index: usize) -> 
     Ok(())
 }
 
+/// A value inside an entry, by dotted path such as `match.app_id`.
+pub fn get_path<'a>(table: &'a Table, path: &[&str]) -> Option<&'a Item> {
+    let (last, parents) = path.split_last()?;
+    let mut t: &dyn umbriel_config::toml_edit::TableLike = table;
+    for p in parents {
+        t = t.get(p)?.as_table_like()?;
+    }
+    t.get(last)
+}
+
+/// Set or remove a value inside an entry. Missing parent tables are made
+/// as dotted keys (`match.app_id = …`), and emptied ones are removed.
+pub fn set_path(table: &mut Table, path: &[&str], value: Option<umbriel_config::toml_edit::Value>) {
+    let Some((first, rest)) = path.split_first() else {
+        return;
+    };
+    if rest.is_empty() {
+        match value {
+            Some(v) => {
+                // Keep the key's place and comments when it already exists.
+                match table.get_mut(first).and_then(Item::as_value_mut) {
+                    Some(old) => {
+                        let decor = old.decor().clone();
+                        *old = v;
+                        *old.decor_mut() = decor;
+                    }
+                    None => {
+                        table.insert(first, Item::Value(v));
+                    }
+                }
+            }
+            None => {
+                table.remove(first);
+            }
+        }
+        return;
+    }
+    if value.is_none() && !table.contains_key(first) {
+        return;
+    }
+    let entry = table.entry(first).or_insert_with(|| {
+        let mut t = Table::new();
+        t.set_dotted(true);
+        Item::Table(t)
+    });
+    if let Some(inline) = entry.as_inline_table().cloned() {
+        *entry = Item::Table(inline.into_table());
+    }
+    if let Some(sub) = entry.as_table_mut() {
+        set_path(sub, rest, value);
+        if sub.is_empty() {
+            table.remove(first);
+        }
+    }
+}
+
 /// One entry as TOML, for the text editor.
 pub fn render(kind: &str, table: &Table) -> String {
     let mut doc = DocumentMut::new();
@@ -200,6 +256,26 @@ pub fn summary(table: &Table) -> (String, String) {
         },
         rest,
     )
+}
+
+#[cfg(test)]
+mod path_tests {
+    use super::*;
+
+    #[test]
+    fn set_and_clear_dotted_values() {
+        let mut t = parse("window_rule", "floating = true\n").unwrap();
+        set_path(&mut t, &["match", "app_id"], Some("firefox".into()));
+        assert_eq!(
+            get_path(&t, &["match", "app_id"]).and_then(Item::as_str),
+            Some("firefox")
+        );
+        assert!(render("window_rule", &t).contains("match.app_id = \"firefox\""));
+        set_path(&mut t, &["match", "app_id"], None);
+        assert!(t.get("match").is_none());
+        set_path(&mut t, &["floating"], None);
+        assert!(t.is_empty());
+    }
 }
 
 #[cfg(test)]

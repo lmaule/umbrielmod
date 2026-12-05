@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=UmbrielMod
-GenericName=Umbriel Settings
+Name=Umbriel Settings
+GenericName=Compositor Settings
 Comment=Change settings for the Umbriel Wayland compositor
 Exec=umbrielmod
 Icon=io.github.lmaule.UmbrielMod

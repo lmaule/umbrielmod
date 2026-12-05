@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/io/github/lmaule/UmbrielMod/icons/scalable/actions">
+    <file preprocess="xml-stripblanks" alias="um-alert-triangle-symbolic.svg">../../data/icons/symbolic/um-alert-triangle-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-app-window-symbolic.svg">../../data/icons/symbolic/um-app-window-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-arrow-back-up-symbolic.svg">../../data/icons/symbolic/um-arrow-back-up-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-arrow-down-symbolic.svg">../../data/icons/symbolic/um-arrow-down-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-chevron-down-symbolic.svg">../../data/icons/symbolic/um-chevron-down-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-chevron-up-symbolic.svg">../../data/icons/symbolic/um-chevron-up-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-device-desktop-symbolic.svg">../../data/icons/symbolic/um-device-desktop-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-dots-vertical-symbolic.svg">../../data/icons/symbolic/um-dots-vertical-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-external-link-symbolic.svg">../../data/icons/symbolic/um-external-link-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-eye-symbolic.svg">../../data/icons/symbolic/um-eye-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-folder-open-symbolic.svg">../../data/icons/symbolic/um-folder-open-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-help-circle-symbolic.svg">../../data/icons/symbolic/um-help-circle-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-keyboard-symbolic.svg">../../data/icons/symbolic/um-keyboard-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-layout-columns-symbolic.svg">../../data/icons/symbolic/um-layout-columns-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-layout-grid-symbolic.svg">../../data/icons/symbolic/um-layout-grid-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-mouse-symbolic.svg">../../data/icons/symbolic/um-mouse-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-palette-symbolic.svg">../../data/icons/symbolic/um-palette-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-pencil-symbolic.svg">../../data/icons/symbolic/um-pencil-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-plus-symbolic.svg">../../data/icons/symbolic/um-plus-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-rocket-symbolic.svg">../../data/icons/symbolic/um-rocket-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-settings-symbolic.svg">../../data/icons/symbolic/um-settings-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-sparkles-symbolic.svg">../../data/icons/symbolic/um-sparkles-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-stack-2-symbolic.svg">../../data/icons/symbolic/um-stack-2-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-tool-symbolic.svg">../../data/icons/symbolic/um-tool-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-trash-symbolic.svg">../../data/icons/symbolic/um-trash-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-wave-sine-symbolic.svg">../../data/icons/symbolic/um-wave-sine-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-chevron-right-symbolic.svg">../../data/icons/symbolic/um-chevron-right-symbolic.svg</file>
+  </gresource>
+</gresources>

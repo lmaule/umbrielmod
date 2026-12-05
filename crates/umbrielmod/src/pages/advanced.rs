@@ -74,9 +74,9 @@ pub fn build(ctx: &Ctx, page: &crate::card::Page) {
         };
         let button = icon_button(
             if managed {
-                "view-reveal-symbolic"
+                "um-eye-symbolic"
             } else {
-                "document-edit-symbolic"
+                "um-pencil-symbolic"
             },
             if managed { "View" } else { "Edit as text" },
         );

@@ -4,6 +4,7 @@ mod advanced;
 mod displays;
 mod keybinds;
 mod lists;
+mod rule_form;
 mod startup;
 
 use std::rc::Rc;
@@ -29,12 +30,14 @@ pub fn extend(id: &str, ctx: &Ctx, page: &crate::card::Page) {
 }
 
 pub fn icon_button(icon: &str, tooltip: &str) -> gtk::Button {
-    gtk::Button::builder()
+    let b = gtk::Button::builder()
         .icon_name(icon)
         .tooltip_text(tooltip)
         .valign(gtk::Align::Center)
         .css_classes(["flat"])
-        .build()
+        .build();
+    b.update_property(&[gtk::accessible::Property::Label(tooltip)]);
+    b
 }
 
 /// Called with the editor's text; an `Err` is shown to the user.
