@@ -150,6 +150,19 @@ impl ConfigSet {
         Ok(())
     }
 
+    /// Replace a file's whole text, as from a raw editor. Refuses managed
+    /// files and text that isn't valid TOML. Include changes are picked up
+    /// on the next [`ConfigSet::reload`].
+    pub fn replace_text(&mut self, idx: usize, text: &str) -> Result<()> {
+        let path = self.files[idx].path.clone();
+        let doc = text.parse::<DocumentMut>().map_err(|e| Error::Parse {
+            path,
+            message: e.to_string(),
+        })?;
+        self.file_mut(idx)?.doc = doc;
+        Ok(())
+    }
+
     /// Re-read every file from disk, dropping unsaved changes.
     pub fn reload(&mut self) -> Result<()> {
         *self = Self::load(&self.files[0].path)?;

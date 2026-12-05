@@ -8,8 +8,8 @@ pub struct Section {
     pub icon: &'static str,
     /// Top-level config tables shown as automatic forms on this page.
     pub tables: &'static [&'static str],
-    /// A hand-built page will replace the placeholder later.
-    pub custom: Option<&'static str>,
+    /// Has hand-built groups below the automatic ones (see `pages`).
+    pub custom: bool,
     /// Page on docs.noctalia.dev/umbriel/.
     pub docs: &'static str,
 }
@@ -20,7 +20,7 @@ pub const SECTIONS: &[Section] = &[
         title: "General",
         icon: "preferences-system-symbolic",
         tables: &["general", "events", "screencast", "overview", "hot_corners"],
-        custom: None,
+        custom: false,
         docs: "configuration",
     },
     Section {
@@ -28,7 +28,7 @@ pub const SECTIONS: &[Section] = &[
         title: "Appearance",
         icon: "preferences-desktop-appearance-symbolic",
         tables: &["appearance", "colors"],
-        custom: None,
+        custom: false,
         docs: "appearance",
     },
     Section {
@@ -36,7 +36,7 @@ pub const SECTIONS: &[Section] = &[
         title: "Animation",
         icon: "media-playback-start-symbolic",
         tables: &["animation"],
-        custom: None,
+        custom: false,
         docs: "animation",
     },
     Section {
@@ -44,7 +44,7 @@ pub const SECTIONS: &[Section] = &[
         title: "Effects",
         icon: "starred-symbolic",
         tables: &["effects"],
-        custom: None,
+        custom: false,
         docs: "effects",
     },
     Section {
@@ -52,7 +52,7 @@ pub const SECTIONS: &[Section] = &[
         title: "Layout",
         icon: "view-dual-symbolic",
         tables: &["layout"],
-        custom: None,
+        custom: false,
         docs: "layout",
     },
     Section {
@@ -60,7 +60,7 @@ pub const SECTIONS: &[Section] = &[
         title: "Workspaces",
         icon: "view-grid-symbolic",
         tables: &["workspaces"],
-        custom: Some("Per-workspace rules ([[workspace]])"),
+        custom: true,
         docs: "workspaces",
     },
     Section {
@@ -68,7 +68,7 @@ pub const SECTIONS: &[Section] = &[
         title: "Displays",
         icon: "video-display-symbolic",
         tables: &[],
-        custom: Some("Arrange monitors and set mode, scale, HDR and VRR ([output.<name>])"),
+        custom: true,
         docs: "outputs",
     },
     Section {
@@ -76,7 +76,7 @@ pub const SECTIONS: &[Section] = &[
         title: "Input",
         icon: "input-mouse-symbolic",
         tables: &["input"],
-        custom: None,
+        custom: false,
         docs: "input",
     },
     Section {
@@ -84,7 +84,7 @@ pub const SECTIONS: &[Section] = &[
         title: "Keybinds",
         icon: "input-keyboard-symbolic",
         tables: &[],
-        custom: Some("Search, record and edit shortcuts, with conflict checks ([keybinds])"),
+        custom: true,
         docs: "keybinds",
     },
     Section {
@@ -92,7 +92,7 @@ pub const SECTIONS: &[Section] = &[
         title: "Window rules",
         icon: "view-list-symbolic",
         tables: &[],
-        custom: Some("Window and layer rules ([[window_rule]], [[layer_rule]])"),
+        custom: true,
         docs: "window-rules",
     },
     Section {
@@ -100,7 +100,7 @@ pub const SECTIONS: &[Section] = &[
         title: "Scratchpads",
         icon: "folder-symbolic",
         tables: &[],
-        custom: Some("Named scratchpads ([[scratchpad]])"),
+        custom: true,
         docs: "scratchpads",
     },
     Section {
@@ -108,7 +108,7 @@ pub const SECTIONS: &[Section] = &[
         title: "Startup and environment",
         icon: "system-run-symbolic",
         tables: &[],
-        custom: Some("Autostart commands and environment variables ([environment])"),
+        custom: true,
         docs: "configuration",
     },
     Section {
@@ -116,10 +116,13 @@ pub const SECTIONS: &[Section] = &[
         title: "Advanced",
         icon: "emblem-system-symbolic",
         tables: &["drm"],
-        custom: Some("Includes, global shortcuts, security rules, and a raw TOML editor"),
+        custom: true,
         docs: "configuration",
     },
 ];
+
+/// Keys that have their own editor on another page.
+const HAND_BUILT: &[&str] = &["general.autostart"];
 
 /// Leaf options a page shows as automatic form rows. Rule lists (`name[]`)
 /// and user-named tables (`<name>`) need hand-built pages.
@@ -129,6 +132,7 @@ pub fn auto_options<'a>(section: &Section, options: &'a [SchemaOption]) -> Vec<&
         .filter(|o| !o.is_group())
         .filter(|o| !o.path.contains("[]") && !o.path.contains('<'))
         .filter(|o| section.tables.contains(&o.section()))
+        .filter(|o| !HAND_BUILT.contains(&o.path.as_str()))
         .collect()
 }
 

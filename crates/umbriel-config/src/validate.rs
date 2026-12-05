@@ -103,6 +103,18 @@ impl UmbrielCli {
     }
 }
 
+impl UmbrielCli {
+    /// `umbriel outputs --json`: connected monitors. Needs a running
+    /// compositor.
+    pub fn outputs(&self) -> Result<serde_json::Value> {
+        let out = self.run(&["outputs", "--json"])?;
+        if !out.status.success() {
+            return Err(Error::Umbriel(String::from_utf8_lossy(&out.stderr).into_owned()));
+        }
+        serde_json::from_slice(&out.stdout).map_err(|e| Error::Umbriel(format!("bad outputs JSON: {e}")))
+    }
+}
+
 impl Validator for UmbrielCli {
     /// `umbriel config validate -c <main> --json`. The command exits
     /// nonzero when it finds problems, so the JSON is read either way.

@@ -170,6 +170,7 @@ impl Ui {
             changed: Rc::new(move || a.update_header()),
             refresh: Rc::new(move || b.refresh()),
             toast: Rc::new(move |m| c.toast(m)),
+            window: self.window.clone(),
         }
     }
 
@@ -262,15 +263,8 @@ impl Ui {
             page.add(&g);
         }
 
-        if let Some(what) = section.custom {
-            let g = adw::PreferencesGroup::new();
-            g.set_title("Coming next");
-            let row = adw::ActionRow::builder()
-                .title(what)
-                .subtitle("This page is being built. For now, edit these in your config file.")
-                .build();
-            g.add(&row);
-            page.add(&g);
+        if section.custom {
+            crate::pages::extend(section.id, &ctx, &page);
         } else if opts.is_empty() {
             let status = adw::StatusPage::builder()
                 .icon_name(section.icon)

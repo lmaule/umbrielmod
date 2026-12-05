@@ -1,7 +1,11 @@
+mod actions;
+mod keybinds;
+mod pages;
 mod prefs;
 mod rows;
 mod sections;
 mod state;
+mod tables;
 mod theme;
 mod window;
 

@@ -7,9 +7,21 @@ compositor, built with Rust, GTK 4 and libadwaita. It edits your
 
 ![UmbrielMod's Appearance page, coloured by Noctalia](docs/screenshot.png)
 
-> Early development. The settings pages built from Umbriel's own list of
-> options work, with save, undo and reset. Keybinds, displays, window rules,
-> workspaces, scratchpads and a raw editor are next.
+> Early development. Every page works; see below for what's still rough.
+
+| Page | What it does |
+|---|---|
+| General, Appearance, Animation, Effects, Layout, Workspaces, Input | Forms built from Umbriel's own list of settings (`umbriel config schema`), so new Umbriel options show up without an app update |
+| Keybinds | Search, add, edit and remove shortcuts, record keys by pressing them, action suggestions, and warnings when two binds are the same keys written differently. The first edit copies Umbriel's built-in binds into your config, since a `[keybinds]` table replaces them |
+| Window rules, Workspaces, Scratchpads | Lists of `[[window_rule]]`, `[[layer_rule]]`, `[[workspace]]` and `[[scratchpad]]` entries; add, reorder, remove, and edit each one as TOML |
+| Displays | Every connected or configured monitor with all its `[output.<name>]` settings |
+| Startup and environment | Autostart commands and environment variables |
+| Advanced | Each config file, with a text editor for anything without its own page |
+
+Still to come: dragging monitors to arrange them, form editors for rules
+instead of TOML, and descriptions under each setting.
+
+![The Keybinds page](docs/keybinds.png)
 
 ## Noctalia colours
 

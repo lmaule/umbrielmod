@@ -393,3 +393,22 @@ fn new_parent_table_keeps_comments_together() {
         "[general]\nxwayland = true\n\n# Appearance\n# Blur settings\n[appearance]\nborder_width = 3\n\n[appearance.blur]\nenabled = true\n"
     );
 }
+
+#[test]
+fn raw_text_replacement() {
+    let env = Env::new();
+    let main = env.write("umbriel/config.toml", "[general]\nxwayland = true\n");
+    let mut set = ConfigSet::load(&main).unwrap();
+    assert!(matches!(
+        set.replace_text(0, "[general"),
+        Err(Error::Parse { .. })
+    ));
+    assert!(!set.is_modified());
+    set.replace_text(0, "# edited by hand\n[general]\nxwayland = false\n")
+        .unwrap();
+    save(&mut set, &SkipValidation, &env.backups()).unwrap();
+    assert_eq!(
+        env.read("umbriel/config.toml"),
+        "# edited by hand\n[general]\nxwayland = false\n"
+    );
+}

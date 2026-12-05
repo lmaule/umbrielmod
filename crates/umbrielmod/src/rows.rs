@@ -19,10 +19,11 @@ pub struct Ctx {
     /// Rebuild the visible page, after a reset or undo.
     pub refresh: Rc<dyn Fn()>,
     pub toast: Rc<dyn Fn(&str)>,
+    pub window: adw::ApplicationWindow,
 }
 
 impl Ctx {
-    fn apply(&self, f: impl FnOnce(&mut umbriel_config::ConfigSet) -> Result<(), Error>) {
+    pub fn apply(&self, f: impl FnOnce(&mut umbriel_config::ConfigSet) -> Result<(), Error>) {
         let result = self.state.borrow_mut().edit(f);
         match result {
             Ok(()) => (self.changed)(),
@@ -30,9 +31,17 @@ impl Ctx {
         }
     }
 
-    fn set(&self, key: &KeyPath, value: impl Into<Value>) {
+    pub fn set(&self, key: &KeyPath, value: impl Into<Value>) {
         let value = value.into();
         self.apply(|s| s.set(key, value).map(|_| ()));
+    }
+
+    /// Apply an edit, then rebuild the page once the current signal
+    /// handler has returned.
+    pub fn apply_and_refresh(&self, f: impl FnOnce(&mut umbriel_config::ConfigSet) -> Result<(), Error>) {
+        self.apply(f);
+        let refresh = self.refresh.clone();
+        gtk::glib::idle_add_local_once(move || refresh());
     }
 }
 

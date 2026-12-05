@@ -279,13 +279,6 @@
    "default": 1.0
   },
   {
-   "path": "output.<name>.scale",
-   "type": "float",
-   "min": 0.25,
-   "max": 4,
-   "default": 1.0
-  },
-  {
    "path": "window_rule[].match.app_id",
    "type": "string"
   },
@@ -296,6 +289,63 @@
   {
    "path": "window_rule",
    "type": "array_of_tables"
+  },
+  {
+   "path": "output.<name>.enabled",
+   "type": "bool",
+   "default": true
+  },
+  {
+   "path": "output.<name>.mode",
+   "type": "string",
+   "default": "preferred"
+  },
+  {
+   "path": "output.<name>.position",
+   "type": "int_array"
+  },
+  {
+   "path": "output.<name>.scale",
+   "type": "float",
+   "min": 0.25,
+   "max": 4,
+   "default": 1.0
+  },
+  {
+   "path": "output.<name>.transform",
+   "type": "string",
+   "values": [
+    "normal",
+    "90",
+    "180",
+    "270",
+    "flipped",
+    "flipped-90",
+    "flipped-180",
+    "flipped-270"
+   ],
+   "default": "normal"
+  },
+  {
+   "path": "output.<name>.vrr",
+   "type": "string",
+   "values": [
+    "disabled",
+    "always",
+    "fullscreen"
+   ],
+   "default": "disabled"
+  },
+  {
+   "path": "output.<name>.hdr",
+   "type": "string",
+   "values": [
+    "off",
+    "on",
+    "auto",
+    "fullscreen"
+   ],
+   "default": "off"
   }
  ]
 }

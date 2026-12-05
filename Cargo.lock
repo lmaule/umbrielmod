@@ -800,6 +800,7 @@ dependencies = [
  "gtk4",
  "libadwaita",
  "serde_json",
+ "tempfile",
  "umbriel-config",
 ]
 
