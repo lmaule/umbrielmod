@@ -3,7 +3,7 @@
   <id>io.github.lmaule.UmbrielMod</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
-  <name>UmbrielMod</name>
+  <name>Umbriel Settings</name>
   <summary>Change settings for the Umbriel Wayland compositor</summary>
   <developer id="io.github.lmaule">
     <name>lmaule</name>

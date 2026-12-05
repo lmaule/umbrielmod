@@ -1,8 +1,11 @@
 //! Everything the window shares: the loaded config, the schema, undo.
 
+use std::cell::RefCell;
 use std::path::PathBuf;
+use std::time::SystemTime;
 
-use umbriel_config::{paths, BackupStore, ConfigSet, Error, Schema, UmbrielCli};
+use umbriel_config::toml_edit::{DocumentMut, Item};
+use umbriel_config::{paths, BackupStore, ConfigSet, Error, KeyPath, Schema, UmbrielCli};
 
 pub struct State {
     pub set: ConfigSet,
@@ -14,6 +17,18 @@ pub struct State {
     /// The config Umbriel is using when the user has none of their own.
     pub fallback_config: Option<PathBuf>,
     undo: Vec<Vec<String>>,
+    /// When this session last saved, for the sidebar footer.
+    pub last_saved: Option<SystemTime>,
+    /// Each file's text on disk, parsed, keyed by that text.
+    saved_docs: RefCell<Vec<(String, Option<DocumentMut>)>>,
+}
+
+/// A value as comparable text, without its surrounding whitespace.
+fn value_text(item: Option<&Item>) -> Option<String> {
+    item.map(|i| match i.as_value() {
+        Some(v) => v.clone().decorated("", "").to_string(),
+        None => i.to_string(),
+    })
 }
 
 impl State {
@@ -48,6 +63,8 @@ impl State {
             backups,
             fallback_config,
             undo: Vec::new(),
+            last_saved: None,
+            saved_docs: RefCell::default(),
         })
     }
 
@@ -79,6 +96,32 @@ impl State {
         self.set.reload()?;
         self.undo.clear();
         Ok(())
+    }
+
+    /// Whether this key has an edit that isn't saved yet, in any file.
+    pub fn is_unsaved(&self, key: &KeyPath) -> bool {
+        let mut cache = self.saved_docs.borrow_mut();
+        let files = self.set.files();
+        cache.resize_with(files.len(), || (String::from("\u{0}"), None));
+        files.iter().enumerate().any(|(i, f)| {
+            if !f.is_modified() {
+                return false;
+            }
+            if cache[i].0 != f.disk_text() {
+                cache[i] = (
+                    f.disk_text().to_owned(),
+                    f.disk_text().parse::<DocumentMut>().ok(),
+                );
+            }
+            let saved = cache[i].1.as_ref().and_then(|doc| {
+                let mut item = doc.as_item();
+                for seg in key.segments() {
+                    item = item.as_table_like()?.get(seg)?;
+                }
+                Some(item)
+            });
+            value_text(f.get(key)) != value_text(saved)
+        })
     }
 
     pub fn modified_count(&self) -> usize {

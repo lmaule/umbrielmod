@@ -18,7 +18,7 @@ pub const SECTIONS: &[Section] = &[
     Section {
         id: "general",
         title: "General",
-        icon: "preferences-system-symbolic",
+        icon: "um-settings-symbolic",
         tables: &["general", "events", "screencast", "overview", "hot_corners"],
         custom: false,
         docs: "configuration",
@@ -26,7 +26,7 @@ pub const SECTIONS: &[Section] = &[
     Section {
         id: "appearance",
         title: "Appearance",
-        icon: "preferences-desktop-appearance-symbolic",
+        icon: "um-palette-symbolic",
         tables: &["appearance", "colors"],
         custom: false,
         docs: "appearance",
@@ -34,7 +34,7 @@ pub const SECTIONS: &[Section] = &[
     Section {
         id: "animation",
         title: "Animation",
-        icon: "media-playback-start-symbolic",
+        icon: "um-wave-sine-symbolic",
         tables: &["animation"],
         custom: false,
         docs: "animation",
@@ -42,7 +42,7 @@ pub const SECTIONS: &[Section] = &[
     Section {
         id: "effects",
         title: "Effects",
-        icon: "starred-symbolic",
+        icon: "um-sparkles-symbolic",
         tables: &["effects"],
         custom: false,
         docs: "effects",
@@ -50,7 +50,7 @@ pub const SECTIONS: &[Section] = &[
     Section {
         id: "layout",
         title: "Layout",
-        icon: "view-dual-symbolic",
+        icon: "um-layout-columns-symbolic",
         tables: &["layout"],
         custom: false,
         docs: "layout",
@@ -58,39 +58,15 @@ pub const SECTIONS: &[Section] = &[
     Section {
         id: "workspaces",
         title: "Workspaces",
-        icon: "view-grid-symbolic",
+        icon: "um-layout-grid-symbolic",
         tables: &["workspaces"],
         custom: true,
         docs: "workspaces",
     },
     Section {
-        id: "displays",
-        title: "Displays",
-        icon: "video-display-symbolic",
-        tables: &[],
-        custom: true,
-        docs: "outputs",
-    },
-    Section {
-        id: "input",
-        title: "Input",
-        icon: "input-mouse-symbolic",
-        tables: &["input"],
-        custom: false,
-        docs: "input",
-    },
-    Section {
-        id: "keybinds",
-        title: "Keybinds",
-        icon: "input-keyboard-symbolic",
-        tables: &[],
-        custom: true,
-        docs: "keybinds",
-    },
-    Section {
         id: "rules",
         title: "Window rules",
-        icon: "view-list-symbolic",
+        icon: "um-app-window-symbolic",
         tables: &[],
         custom: true,
         docs: "window-rules",
@@ -98,15 +74,39 @@ pub const SECTIONS: &[Section] = &[
     Section {
         id: "scratchpads",
         title: "Scratchpads",
-        icon: "folder-symbolic",
+        icon: "um-stack-2-symbolic",
         tables: &[],
         custom: true,
         docs: "scratchpads",
     },
     Section {
+        id: "displays",
+        title: "Displays",
+        icon: "um-device-desktop-symbolic",
+        tables: &[],
+        custom: true,
+        docs: "outputs",
+    },
+    Section {
+        id: "input",
+        title: "Input",
+        icon: "um-mouse-symbolic",
+        tables: &["input"],
+        custom: false,
+        docs: "input",
+    },
+    Section {
+        id: "keybinds",
+        title: "Keybinds",
+        icon: "um-keyboard-symbolic",
+        tables: &[],
+        custom: true,
+        docs: "keybinds",
+    },
+    Section {
         id: "startup",
         title: "Startup and environment",
-        icon: "system-run-symbolic",
+        icon: "um-rocket-symbolic",
         tables: &[],
         custom: true,
         docs: "configuration",
@@ -114,12 +114,16 @@ pub const SECTIONS: &[Section] = &[
     Section {
         id: "advanced",
         title: "Advanced",
-        icon: "emblem-system-symbolic",
+        icon: "um-tool-symbolic",
         tables: &["drm"],
         custom: true,
         docs: "configuration",
     },
 ];
+
+/// Pages that start a new group in the sidebar, which shows a small gap
+/// above them: look, windows, devices, then behaviour.
+pub const GROUP_STARTS: &[&str] = &["appearance", "layout", "displays", "keybinds", "advanced"];
 
 /// Keys that have their own editor on another page.
 const HAND_BUILT: &[&str] = &["general.autostart"];
@@ -183,6 +187,22 @@ pub fn group_title(group: &str) -> String {
 /// A card's heading. Subtables of `colors` read "Border colours" rather
 /// than a bare "Border", which would clash with Appearance's own cards.
 pub fn card_title(group: &str) -> String {
+    // A table's own keys get a card named for what they do, rather than
+    // repeating the page's name.
+    let own = match group {
+        "general" => Some("Behaviour"),
+        "appearance" => Some("Windows"),
+        "animation" => Some("All animations"),
+        "effects" => Some("All effects"),
+        "layout" => Some("Tiling"),
+        "workspaces" => Some("Workspace defaults"),
+        "input" => Some("All devices"),
+        "drm" => Some("Graphics hardware"),
+        _ => None,
+    };
+    if let Some(t) = own {
+        return t.to_owned();
+    }
     match group.split_once('.') {
         Some(("colors", _)) => format!("{} colours", group_title(group)),
         None if group == "colors" => "Colours".to_owned(),
@@ -201,6 +221,7 @@ mod tests {
         assert_eq!(group_of("appearance.blur.radius"), "appearance.blur");
         assert_eq!(group_title("appearance.blur"), "Blur");
         assert_eq!(group_title("general"), "General");
+        assert_eq!(card_title("appearance"), "Windows");
         assert_eq!(card_title("colors.border"), "Border colours");
         assert_eq!(card_title("colors"), "Colours");
         assert_eq!(card_title("appearance.blur"), "Blur");

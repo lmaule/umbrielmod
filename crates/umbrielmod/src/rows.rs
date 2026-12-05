@@ -79,9 +79,13 @@ pub fn is_overridden(ctx: &Ctx, opt: &SchemaOption) -> bool {
 }
 
 /// The "Override" badge and "Reset" button, shown while the user's config
-/// sets the option.
+/// sets the option, and the accent bar of an unsaved change. The badge and
+/// button keep their space while hidden, so a row never changes height or
+/// shifts its control when they appear.
 #[derive(Clone)]
 struct Marks {
+    row: adw::ActionRow,
+    slot: gtk::Box,
     badge: gtk::Label,
     reset: gtk::Button,
 }
@@ -89,8 +93,32 @@ struct Marks {
 impl Marks {
     fn update(&self, ctx: &Ctx, key: &KeyPath) {
         let on = current(ctx, key).user_set;
-        self.badge.set_visible(on);
-        self.reset.set_visible(on);
+        for w in [self.badge.upcast_ref::<gtk::Widget>(), self.reset.upcast_ref()] {
+            w.set_opacity(if on { 1.0 } else { 0.0 });
+            w.set_can_target(on);
+            w.set_can_focus(on);
+        }
+        self.slot.update_state(&[gtk::accessible::State::Hidden(!on)]);
+        if ctx.state.borrow().is_unsaved(key) {
+            self.row.add_css_class("um-changed");
+            self.row.set_tooltip_text(Some("Changed, not saved yet"));
+        } else {
+            self.row.remove_css_class("um-changed");
+            self.row.set_tooltip_text(None);
+        }
+    }
+}
+
+/// Text shown in an empty text field: what an empty value means.
+fn placeholder(path: &str, default: Option<&serde_json::Value>) -> String {
+    match path {
+        "input.keyboard.layout" => return "System keymap".to_owned(),
+        p if p.starts_with("events.") => return "Nothing runs".to_owned(),
+        _ => {}
+    }
+    match default.and_then(serde_json::Value::as_str) {
+        Some(d) if !d.is_empty() => format!("Default: {d}"),
+        _ => "Not set".to_owned(),
     }
 }
 
@@ -142,7 +170,6 @@ pub fn build(ctx: &Ctx, opt: &SchemaOption) -> gtk::Widget {
     let default = opt.default.as_ref();
 
     let row = adw::ActionRow::builder().title(humanize(&leaf)).build();
-    row.set_tooltip_text(Some(&key.to_string()));
     let mut subtitle = crate::descriptions::get(&opt.path).unwrap_or("").to_owned();
     if cur.from_noctalia {
         if !subtitle.is_empty() {
@@ -154,7 +181,14 @@ pub fn build(ctx: &Ctx, opt: &SchemaOption) -> gtk::Widget {
         row.set_subtitle(&subtitle);
     }
 
+    let slot = gtk::Box::builder()
+        .spacing(4)
+        .valign(gtk::Align::Center)
+        .css_classes(["um-mark-slot"])
+        .build();
     let marks = Marks {
+        row: row.clone(),
+        slot: slot.clone(),
         badge: gtk::Label::builder()
             .label("Override")
             .valign(gtk::Align::Center)
@@ -168,8 +202,9 @@ pub fn build(ctx: &Ctx, opt: &SchemaOption) -> gtk::Widget {
             .tooltip_text("Remove from your config and go back to the default")
             .build(),
     };
-    row.add_suffix(&marks.badge);
-    row.add_suffix(&marks.reset);
+    slot.append(&marks.badge);
+    slot.append(&marks.reset);
+    row.add_suffix(&slot);
     marks.update(ctx, &key);
     {
         let (c, k) = (ctx.clone(), key.clone());
@@ -229,7 +264,8 @@ pub fn build(ctx: &Ctx, opt: &SchemaOption) -> gtk::Widget {
                 }
             };
             if !int && opt.min.is_some() && opt.max.is_some() && max - min <= 1.0 + f64::EPSILON {
-                row.add_suffix(&slider(min, max, v, setter.clone(), to_value));
+                let percent = leaf.contains("opacity") && min >= 0.0 && max <= 1.0;
+                row.add_suffix(&slider(min, max, v, percent, setter.clone(), to_value));
             } else {
                 let step = if int {
                     1.0
@@ -317,6 +353,7 @@ pub fn build(ctx: &Ctx, opt: &SchemaOption) -> gtk::Widget {
                 set(t.into());
                 Ok(())
             });
+            entry.set_placeholder_text(Some(&placeholder(&opt.path, default)));
             row.add_suffix(&entry);
         }
         // Arrays and mixed types: edit the TOML value itself.
@@ -456,6 +493,7 @@ fn slider(
     min: f64,
     max: f64,
     value: f64,
+    percent: bool,
     set: Rc<dyn Fn(Value)>,
     to_value: impl Fn(f64) -> Value + 'static,
 ) -> gtk::Box {
@@ -464,8 +502,16 @@ fn slider(
     scale.set_width_request(150);
     scale.set_draw_value(false);
     scale.set_valign(gtk::Align::Center);
+    let show = move |n: f64| {
+        if percent {
+            format!("{}%", (n * 100.0).round() as i64)
+        } else {
+            format_number(n, false, "")
+        }
+    };
     let label = gtk::Label::builder()
-        .label(format_number(value, false, ""))
+        .label(show(value))
+        .xalign(1.0)
         .css_classes(["um-value"])
         .build();
     let pending: Rc<RefCell<Option<gtk::glib::SourceId>>> = Rc::default();
@@ -473,7 +519,7 @@ fn slider(
     let l = label.clone();
     scale.connect_value_changed(move |s| {
         let n = s.value();
-        l.set_label(&format_number(n, false, ""));
+        l.set_label(&show(n));
         if let Some(id) = pending.borrow_mut().take() {
             id.remove();
         }

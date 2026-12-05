@@ -160,6 +160,12 @@ fn materialize(set: &mut ConfigSet) -> Result<(), Error> {
     Ok(())
 }
 
+/// Copy the built-in binds into the config on purpose, from the
+/// "Customise shortcuts" button.
+pub fn customise(set: &mut ConfigSet) -> Result<(), Error> {
+    materialize(set)
+}
+
 /// Add or replace a bind. `old_chord` is the chord being edited, if any.
 pub fn put(set: &mut ConfigSet, old_chord: Option<&str>, bind: &Bind) -> Result<(), Error> {
     materialize(set)?;
@@ -334,6 +340,16 @@ mod tests {
         );
         remove(&mut set, "Mod+Shift+Q").unwrap();
         assert_eq!(set.main().doc.to_string(), "[keybinds]\n");
+    }
+
+    #[test]
+    fn customise_copies_once() {
+        let (_d, mut set) = load("");
+        customise(&mut set).unwrap();
+        let n = effective(&set).0.len();
+        assert_eq!(n, builtin().len());
+        customise(&mut set).unwrap();
+        assert_eq!(effective(&set).0.len(), n);
     }
 
     #[test]

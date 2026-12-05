@@ -283,6 +283,36 @@
    "type": "string"
   },
   {
+   "path": "window_rule[].match.title",
+   "type": "string"
+  },
+  {
+   "path": "window_rule[].floating",
+   "type": "bool"
+  },
+  {
+   "path": "window_rule[].opacity",
+   "type": "float",
+   "min": 0.0,
+   "max": 1.0
+  },
+  {
+   "path": "window_rule[].workspace",
+   "type": "string"
+  },
+  {
+   "path": "layer_rule[].match.namespace",
+   "type": "string"
+  },
+  {
+   "path": "layer_rule[].blur",
+   "type": "bool"
+  },
+  {
+   "path": "scratchpad[].name",
+   "type": "string"
+  },
+  {
    "path": "keybinds",
    "type": "map"
   },

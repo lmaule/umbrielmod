@@ -8,16 +8,24 @@ window.um-window { font-size: 14px; }
 .um-header { min-height: 52px; padding: 0 6px; box-shadow: none; background: none; }
 .um-app-title { font-weight: 700; font-size: 17px; margin-left: 4px; }
 .um-unsaved { color: @warning_color; font-size: 13px; margin-right: 6px; }
-.um-header windowcontrols > button {
+.um-header windowcontrols > button,
+.um-header button.um-hbtn,
+.um-header menubutton.um-hbtn > button {
   min-width: 28px; min-height: 28px;
   border-radius: 6px;
   border: 1px solid alpha(currentColor, 0.18);
 }
 .um-header windowcontrols > button > image { background: none; box-shadow: none; }
+.um-header button.um-hbtn, .um-header menubutton.um-hbtn > button { background: none; padding: 0; }
+.um-header button.um-hbtn:hover, .um-header menubutton.um-hbtn > button:hover { background: alpha(currentColor, 0.08); }
+.um-header button.suggested-action { min-height: 28px; border-radius: 6px; padding: 0 14px; }
+.um-header button.suggested-action:disabled { opacity: 0.45; }
 
 /* Search and filters */
 .um-toolbar { padding: 0 16px 12px 16px; }
 .um-toolbar label { font-size: 14px; }
+.um-toolbar button.um-reset-page { font-weight: 600; }
+.um-toolbar button.um-reset-page:disabled { opacity: 0.4; }
 .um-toolbar entry.search {
   min-height: 36px;
   border-radius: 6px;
@@ -35,7 +43,7 @@ switch > slider, switch:checked > slider {
 }
 
 /* Sidebar */
-.um-sidebar { border-right: 3px solid alpha(currentColor, 0.08); }
+.um-sidebar { border-right: 1px solid alpha(currentColor, 0.1); }
 .um-nav { background: none; padding: 4px 12px 6px 18px; }
 .um-nav > row {
   border-radius: 6px;
@@ -52,11 +60,24 @@ switch > slider, switch:checked > slider {
   background-color: @accent_bg_color;
   color: @accent_fg_color;
 }
-.um-config-path { font-size: 12px; padding: 8px 30px 12px 30px; opacity: 0.6; }
+/* A gap above each group of pages: look, windows, devices, behaviour. */
+.um-nav > row.um-nav-group { margin-top: 14px; }
+.um-config-path {
+  margin: 6px 12px 12px 18px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.um-config-path label { opacity: 0.65; }
+.um-config-path:hover label { opacity: 0.9; }
+.um-path-status { font-size: 11px; }
 
 /* Page title and tabs */
 .um-page-title { font-size: 20px; font-weight: 700; color: @accent_color; }
-.um-page-title-icon { color: @accent_color; -gtk-icon-size: 18px; }
+.um-page-title-icon { color: @accent_color; -gtk-icon-size: 20px; }
+button.um-help { min-width: 32px; min-height: 32px; padding: 0; border-radius: 6px; opacity: 0.75; }
+button.um-help:hover { opacity: 1; }
 .um-tab {
   min-height: 36px;
   padding: 0 11px;
@@ -79,7 +100,10 @@ switch > slider, switch:checked > slider {
   padding: 4px 14px 10px 14px;
   background: none;
 }
+.um-card { transition: background-color 400ms ease-out; }
+.um-card.um-flash { background-color: alpha(@accent_bg_color, 0.14); }
 .um-card-header { padding: 8px 0; min-height: 0; color: inherit; }
+button.um-show-on-page { font-weight: 400; font-size: 13px; padding: 2px 8px; min-height: 0; }
 .um-card-header:hover, .um-card-header:active { background: none; }
 .um-card-title { font-size: 16px; font-weight: 700; color: @window_fg_color; opacity: 1; }
 .um-card-description { font-size: 13px; opacity: 0.7; margin-bottom: 4px; }
@@ -114,10 +138,14 @@ switch > slider, switch:checked > slider {
   opacity: 0.72;
 }
 
-/* Override badge */
+/* An unsaved change: an accent bar on the row's left edge. */
+.um-card list.boxed-list > row.um-changed { box-shadow: inset 3px 0 @accent_bg_color; }
+
+/* Override badge: works on dark and light palettes, since it mixes the
+ * accent with the text colour rather than with white. */
 .um-badge {
   background: mix(@accent_fg_color, @accent_bg_color, 0.28);
-  color: mix(@accent_bg_color, white, 0.5);
+  color: mix(@accent_bg_color, @window_fg_color, 0.45);
   font-size: 13px;
   font-weight: 700;
   padding: 1px 5px;
@@ -170,3 +198,63 @@ switch > slider, switch:checked > slider {
 
 scale > trough > highlight { background: @accent_bg_color; }
 scale > trough > slider { background: @accent_bg_color; box-shadow: none; border: none; }
+
+/* Keybinds: keys drawn as keycaps */
+.um-keycap {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 7px;
+  min-width: 14px;
+  border-radius: 5px;
+  border: 1px solid alpha(currentColor, 0.2);
+  border-bottom-width: 2px;
+  background: alpha(currentColor, 0.05);
+}
+button.um-chord { padding: 3px 4px; min-height: 0; border-radius: 6px; }
+.um-chord-plus { opacity: 0.5; font-size: 12px; }
+.um-chord-or { opacity: 0.55; font-size: 12px; margin: 0 2px; }
+.um-bind-action { font-size: 14px; }
+
+/* Info notes inside a page, such as "You're using the default shortcuts" */
+.um-note {
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: alpha(@accent_bg_color, 0.12);
+}
+.um-note label { font-size: 14px; }
+
+/* Empty lists */
+.um-empty { padding: 10px 0 6px 0; }
+.um-empty .um-empty-title { font-weight: 700; font-size: 14px; }
+.um-empty .um-empty-text { font-size: 14px; opacity: 0.72; }
+.um-empty .um-empty-example {
+  font-family: monospace;
+  font-size: 13px;
+  opacity: 0.8;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: alpha(currentColor, 0.05);
+}
+button.um-add {
+  min-height: 34px;
+  border-radius: 6px;
+  border: 1px solid alpha(currentColor, 0.18);
+  background: none;
+  font-weight: 400;
+  padding: 0 12px;
+}
+
+/* Displays: the arrangement area */
+.um-monitor {
+  border-radius: 6px;
+  border: 1px solid alpha(currentColor, 0.35);
+  background: alpha(@accent_bg_color, 0.22);
+}
+.um-monitor.um-dragging { background: alpha(@accent_bg_color, 0.45); border-color: @accent_bg_color; }
+.um-monitor label { font-size: 12px; }
+.um-monitor .um-monitor-name { font-weight: 700; font-size: 13px; }
+.um-arrange {
+  border-radius: 10px;
+  background: alpha(currentColor, 0.04);
+  border: 1px solid alpha(currentColor, 0.12);
+}

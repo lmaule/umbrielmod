@@ -29,7 +29,10 @@ pub struct Ui {
     advanced: gtk::Switch,
     overridden: gtk::Switch,
     reset_page: gtk::Button,
+    path_status: gtk::Label,
     current: Cell<usize>,
+    /// A card to open and flash once the next page is built.
+    pending_focus: RefCell<Option<String>>,
     monitors: RefCell<Vec<gio::FileMonitor>>,
 }
 
@@ -48,23 +51,29 @@ pub fn build(app: &adw::Application, state: State, theme: Rc<NoctaliaTheme>) -> 
     menu.append(Some("Follow Noctalia colours"), Some("app.follow-noctalia"));
     menu.append(Some("Reload from disk"), Some("win.reload"));
     menu.append(Some("Open backups folder"), Some("win.backups"));
-    menu.append(Some("About UmbrielMod"), Some("win.about"));
+    menu.append(Some("About Umbriel Settings"), Some("win.about"));
     let menu_button = gtk::MenuButton::builder()
-        .icon_name("view-more-symbolic")
+        .icon_name("um-dots-vertical-symbolic")
         .menu_model(&menu)
         .tooltip_text("Main menu")
+        .css_classes(["um-hbtn"])
+        .valign(gtk::Align::Center)
         .build();
     let save_button = gtk::Button::builder()
         .label("Save")
         .css_classes(["suggested-action"])
         .action_name("win.save")
         .tooltip_text("Check with Umbriel, back up, then save (Ctrl+S)")
+        .valign(gtk::Align::Center)
         .build();
     let undo_button = gtk::Button::builder()
-        .icon_name("edit-undo-symbolic")
+        .icon_name("um-arrow-back-up-symbolic")
         .action_name("win.undo")
         .tooltip_text("Undo (Ctrl+Z)")
+        .css_classes(["um-hbtn"])
+        .valign(gtk::Align::Center)
         .build();
+    undo_button.update_property(&[gtk::accessible::Property::Label("Undo")]);
     let unsaved = gtk::Label::builder().css_classes(["um-unsaved"]).build();
     let header = adw::HeaderBar::new();
     header.add_css_class("um-header");
@@ -73,7 +82,7 @@ pub fn build(app: &adw::Application, state: State, theme: Rc<NoctaliaTheme>) -> 
     header.set_decoration_layout(Some(":close"));
     header.pack_start(
         &gtk::Label::builder()
-            .label("UmbrielMod")
+            .label("Umbriel Settings")
             .css_classes(["um-app-title"])
             .build(),
     );
@@ -97,8 +106,8 @@ pub fn build(app: &adw::Application, state: State, theme: Rc<NoctaliaTheme>) -> 
         .tooltip_text("Show only settings your config changes")
         .build();
     let reset_page = gtk::Button::builder()
-        .label("Reset Page")
-        .css_classes(["flat"])
+        .label("Reset page")
+        .css_classes(["flat", "um-reset-page"])
         .tooltip_text("Remove this page's settings from your config")
         .build();
     let toolbar = gtk::Box::builder()
@@ -120,6 +129,7 @@ pub fn build(app: &adw::Application, state: State, theme: Rc<NoctaliaTheme>) -> 
     let nav = gtk::ListBox::builder().css_classes(["um-nav"]).build();
     let mut nav_labels = Vec::new();
     for s in SECTIONS {
+        let starts_group = sections::GROUP_STARTS.contains(&s.id);
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         row.append(&gtk::Image::from_icon_name(s.icon));
         let label = gtk::Label::builder().label(s.title).xalign(0.0).build();
@@ -130,13 +140,31 @@ pub fn build(app: &adw::Application, state: State, theme: Rc<NoctaliaTheme>) -> 
             .tooltip_text(s.title)
             .build();
         r.update_property(&[gtk::accessible::Property::Label(s.title)]);
+        if starts_group {
+            r.add_css_class("um-nav-group");
+        }
         nav.append(&r);
     }
-    let path_label = gtk::Label::builder()
+    // Footer: the config file, which opens its folder, and when it was saved.
+    let path_name = gtk::Label::builder()
         .label(home_relative(&state.borrow().set.main().path))
         .xalign(0.0)
         .ellipsize(gtk::pango::EllipsizeMode::Start)
-        .css_classes(["dim-label", "um-config-path"])
+        .build();
+    let path_status = gtk::Label::builder()
+        .label("No changes saved yet")
+        .xalign(0.0)
+        .wrap(true)
+        .css_classes(["um-path-status"])
+        .build();
+    let path_box = gtk::Box::new(gtk::Orientation::Vertical, 2);
+    path_box.append(&path_name);
+    path_box.append(&path_status);
+    let path_label = gtk::Button::builder()
+        .child(&path_box)
+        .css_classes(["flat", "um-config-path"])
+        .tooltip_text("Show the config file in its folder")
+        .action_name("win.show-config")
         .build();
     let sidebar = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
@@ -172,7 +200,7 @@ pub fn build(app: &adw::Application, state: State, theme: Rc<NoctaliaTheme>) -> 
 
     let window = adw::ApplicationWindow::builder()
         .application(app)
-        .title("UmbrielMod")
+        .title("Umbriel Settings")
         .default_width(1080)
         .default_height(920)
         .width_request(360)
@@ -207,7 +235,9 @@ pub fn build(app: &adw::Application, state: State, theme: Rc<NoctaliaTheme>) -> 
         advanced,
         overridden,
         reset_page,
+        path_status,
         current: Cell::new(0),
+        pending_focus: RefCell::new(None),
         monitors: RefCell::new(Vec::new()),
     });
 
@@ -249,7 +279,7 @@ pub fn build(app: &adw::Application, state: State, theme: Rc<NoctaliaTheme>) -> 
     }
     {
         let ui2 = ui.clone();
-        ui.reset_page.connect_clicked(move |_| ui2.confirm_reset_page());
+        ui.reset_page.connect_clicked(move |_| ui2.reset_page());
     }
 
     ui.add_actions(theme);
@@ -363,10 +393,9 @@ impl Ui {
             1 => "Unsaved changes".to_owned(),
             n => format!("Unsaved changes in {n} files"),
         });
-        // Like Noctalia's header, Save and Undo only appear while there is
-        // something to save or undo.
-        self.save_button.set_visible(n > 0);
-        self.undo_button.set_visible(can_undo || n > 0);
+        // Save and Undo stay in place, so the header never shifts; they are
+        // only enabled when there is something to save or undo.
+        self.save_button.set_sensitive(n > 0);
         self.undo_button.set_sensitive(can_undo);
         self.reset_page.set_sensitive(!self.page_overrides().is_empty());
     }
@@ -401,7 +430,14 @@ impl Ui {
         } else {
             self.build_search(&query)
         };
-        self.scroller.set_child(Some(&page));
+        // A readable column: labels and their controls stay close together
+        // on wide windows.
+        let clamp = adw::Clamp::builder()
+            .maximum_size(860)
+            .tightening_threshold(640)
+            .child(&page)
+            .build();
+        self.scroller.set_child(Some(&clamp));
         if keep_scroll {
             glib::idle_add_local_once(move || adj.set_value(pos));
         } else {
@@ -427,6 +463,7 @@ impl Ui {
         let options = self.options();
         let all = sections::auto_options(section, &options);
         let page = Page::new(section.id, section.icon, section.title);
+        page.set_help(&format!("https://docs.noctalia.dev/umbriel/{}/", section.docs));
 
         // Group rows by their parent table: tables in the page's order,
         // each table before its subtables, schema order within a group.
@@ -476,20 +513,18 @@ impl Ui {
             );
         }
 
-        let link = gtk::LinkButton::with_label(
-            &format!("https://docs.noctalia.dev/umbriel/{}/", section.docs),
-            "Umbriel documentation for this page",
-        );
-        link.set_halign(gtk::Align::Center);
-        page.append(&link);
-        page.widget()
+        let widget = page.widget();
+        if let Some(title) = self.pending_focus.take() {
+            glib::idle_add_local_once(move || page.focus(&title));
+        }
+        widget
     }
 
     /// Matching settings from every page, plus pages whose name matches.
     fn build_search(self: &Rc<Self>, query: &str) -> gtk::Widget {
         let ctx = self.ctx();
         let options = self.options();
-        let page = Page::new("search", "system-search-symbolic", "Search results");
+        let page = Page::new("search", "um-search-symbolic", "Search results");
 
         let pages = adw::PreferencesGroup::builder().title("Pages").build();
         let mut any = false;
@@ -501,7 +536,7 @@ impl Ui {
             }
             let row = adw::ActionRow::builder().title(s.title).activatable(true).build();
             row.add_prefix(&gtk::Image::from_icon_name(s.icon));
-            row.add_suffix(&gtk::Image::from_icon_name("go-next-symbolic"));
+            row.add_suffix(&gtk::Image::from_icon_name("um-chevron-right-symbolic"));
             let ui = self.clone();
             row.connect_activated(move |_| {
                 ui.nav.select_row(ui.nav.row_at_index(i as i32).as_ref());
@@ -547,12 +582,37 @@ impl Ui {
                 any = true;
             }
         }
-        Self::add_groups(&ctx, &page, groups);
+        for ((i, group), (title, opts)) in groups {
+            let g = adw::PreferencesGroup::new();
+            g.set_title(&title);
+            for o in opts {
+                g.add(&rows::build(&ctx, o));
+            }
+            let show = gtk::Button::builder()
+                .label("Show on page")
+                .css_classes(["flat", "um-show-on-page"])
+                .tooltip_text(format!(
+                    "Open {} and show where this setting lives",
+                    SECTIONS[i].title
+                ))
+                .build();
+            let (ui, card) = (self.clone(), sections::card_title(&group));
+            show.connect_clicked(move |_| {
+                ui.pending_focus.replace(Some(card.clone()));
+                if ui.current.get() == i {
+                    ui.search.set_text("");
+                } else {
+                    ui.nav.select_row(ui.nav.row_at_index(i as i32).as_ref());
+                }
+            });
+            g.set_header_suffix(Some(&show));
+            page.add(&g);
+        }
 
         if !any {
             page.append(
                 &adw::StatusPage::builder()
-                    .icon_name("system-search-symbolic")
+                    .icon_name("um-search-symbolic")
                     .title("No results")
                     .description("Try another word, or turn on Advanced to search expert settings too.")
                     .build(),
@@ -561,37 +621,26 @@ impl Ui {
         page.widget()
     }
 
-    fn confirm_reset_page(self: &Rc<Self>) {
+    /// Remove this page's settings from the config, with Undo in a toast.
+    fn reset_page(self: &Rc<Self>) {
         let keys = self.page_overrides();
         if keys.is_empty() {
             return;
         }
-        let section = SECTIONS[self.current.get()].title;
-        let dlg = adw::AlertDialog::new(
-            Some(&format!("Reset {section}?")),
-            Some(&format!(
-                "This removes {} setting{} on this page from your config, so Umbriel uses its defaults. \
-                 You can undo this until you save.",
-                keys.len(),
-                if keys.len() == 1 { "" } else { "s" }
-            )),
-        );
-        dlg.add_response("cancel", "Cancel");
-        dlg.add_response("reset", "Reset");
-        dlg.set_response_appearance("reset", adw::ResponseAppearance::Destructive);
-        dlg.set_close_response("cancel");
-        let ui = self.clone();
-        dlg.connect_response(None, move |_, r| {
-            if r == "reset" {
-                ui.ctx().apply_and_refresh(|s| {
-                    for k in &keys {
-                        s.unset(k)?;
-                    }
-                    Ok(())
-                });
+        self.ctx().apply_and_refresh(|s| {
+            for k in &keys {
+                s.unset(k)?;
             }
+            Ok(())
         });
-        dlg.present(Some(&self.window));
+        let t = adw::Toast::new(&format!(
+            "Page reset: {} setting{} back to the default",
+            keys.len(),
+            if keys.len() == 1 { "" } else { "s" }
+        ));
+        t.set_button_label(Some("Undo"));
+        t.set_action_name(Some("win.undo"));
+        self.toasts.add_toast(t);
     }
 
     fn add_actions(self: &Rc<Self>, theme: Rc<NoctaliaTheme>) {
@@ -621,6 +670,25 @@ impl Ui {
         action("reload", Box::new(move || ui.reload()));
         let ui = self.clone();
         action(
+            "show-config",
+            Box::new(move || {
+                let path = ui.state.borrow().set.main().path.clone();
+                let file = gio::File::for_path(&path);
+                let launcher = if path.exists() {
+                    gtk::FileLauncher::new(Some(&file))
+                } else {
+                    gtk::FileLauncher::new(file.parent().as_ref())
+                };
+                let w = ui.window.clone();
+                if path.exists() {
+                    launcher.open_containing_folder(Some(&w), gio::Cancellable::NONE, |_| {});
+                } else {
+                    launcher.launch(Some(&w), gio::Cancellable::NONE, |_| {});
+                }
+            }),
+        );
+        let ui = self.clone();
+        action(
             "backups",
             Box::new(move || {
                 let root = ui.state.borrow().backups.root.clone();
@@ -637,7 +705,7 @@ impl Ui {
             "about",
             Box::new(move || {
                 adw::AboutDialog::builder()
-                    .application_name("UmbrielMod")
+                    .application_name("Umbriel Settings")
                     .application_icon(crate::APP_ID)
                     .version(env!("CARGO_PKG_VERSION"))
                     .comments("Settings for the Umbriel Wayland compositor")
@@ -754,8 +822,20 @@ impl Ui {
                     msg.push_str(&format!(" Umbriel had {} warning(s).", report.warnings.len()));
                 }
                 self.toast(&msg);
+                let now = std::time::SystemTime::now();
+                self.state.borrow_mut().last_saved = Some(now);
+                let time = glib::DateTime::now_local()
+                    .and_then(|d| d.format("%H:%M"))
+                    .map(|t| t.to_string())
+                    .unwrap_or_default();
+                self.path_status
+                    .set_label(&format!("Saved at {time}. Backup kept."));
+                if report.backup.is_none() {
+                    self.path_status.set_label(&format!("Saved at {time}"));
+                }
                 self.update_banner();
-                self.update_header();
+                // Clears the unsaved-change marks on rows.
+                self.refresh();
             }
             Err(Error::Invalid { diagnostics }) => {
                 let body = diagnostics
