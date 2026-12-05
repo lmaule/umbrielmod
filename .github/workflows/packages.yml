@@ -29,6 +29,12 @@ jobs:
         run: |
           desktop-file-validate data/io.github.lmaule.UmbrielMod.desktop
           appstreamcli validate --no-net data/io.github.lmaule.UmbrielMod.metainfo.xml
+      - name: Check the tag matches the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version="$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)"
+          [ "$GITHUB_REF_NAME" = "v$version" ] || {
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match version $version in Cargo.toml"; exit 1; }
       - name: Build
         run: cargo build --release -p umbrielmod
       - name: .deb
@@ -37,6 +43,27 @@ jobs:
         run: cargo generate-rpm -p crates/umbrielmod
       - name: AppImage
         run: ./packaging/build-appimage.sh
+      - name: Screenshot the AppImage
+        run: |
+          sudo apt-get install -y xvfb xdotool imagemagick
+          cd target/appimage && ./UmbrielMod-*-x86_64.AppImage --appimage-extract >/dev/null && cd ../..
+          packaging/screenshots.sh target/appimage/squashfs-root/AppRun appimage-shots appearance
+          rm -rf target/appimage/squashfs-root
+      - name: Push AppImage screenshot
+        if: github.event_name == 'push'
+        run: |
+          sha=$(git rev-parse --short HEAD)
+          cp appimage-shots/appearance.png /tmp/appimage.png
+          git fetch origin ci-screenshots-appimage || true
+          git checkout -q --orphan shots
+          git rm -rfq --cached .
+          git clean -fdxq -e target
+          cp /tmp/appimage.png appimage.png
+          git add appimage.png
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com \
+            commit -qm "AppImage screenshot of $sha (${GITHUB_REF_NAME})"
+          git push -fq origin shots:ci-screenshots-appimage
+          git checkout -q -f "$GITHUB_SHA"
       - name: Collect
         run: |
           mkdir -p dist

@@ -42,7 +42,16 @@ export LDAI_OUTPUT="target/appimage/UmbrielMod-$version-x86_64.AppImage"
 "$tools/linuxdeploy" --appdir "$appdir" \
     --desktop-file "$appdir/usr/share/applications/$id.desktop" \
     --icon-file "$png" \
-    --plugin gtk \
-    --output appimage
+    --plugin gtk
+
+# The GTK plugin's launcher forces GTK_THEME=Adwaita, GTK's own theme, which
+# overrides libadwaita's stylesheet and the Noctalia palette (stock grey and
+# blue). libadwaita apps must not have GTK_THEME set, so drop that line.
+hook="$appdir/apprun-hooks/linuxdeploy-plugin-gtk.sh"
+grep -q '^export GTK_THEME=' "$hook"
+sed -i '/^export GTK_THEME=/d' "$hook"
+! grep -q 'GTK_THEME=' "$hook" || grep 'GTK_THEME=' "$hook"
+
+"$tools/linuxdeploy" --appdir "$appdir" --output appimage
 
 echo "Built $LDAI_OUTPUT"
