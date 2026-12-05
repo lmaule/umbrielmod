@@ -2,7 +2,7 @@
 //! under the header, an icon sidebar, and pages of collapsible cards.
 
 use std::cell::{Cell, RefCell};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use adw::prelude::*;
@@ -30,8 +30,6 @@ pub struct Ui {
     overridden: gtk::Switch,
     reset_page: gtk::Button,
     current: Cell<usize>,
-    /// Selected tab per page.
-    tabs: RefCell<HashMap<&'static str, usize>>,
     monitors: RefCell<Vec<gio::FileMonitor>>,
 }
 
@@ -69,7 +67,10 @@ pub fn build(app: &adw::Application, state: State, theme: Rc<NoctaliaTheme>) -> 
         .build();
     let unsaved = gtk::Label::builder().css_classes(["um-unsaved"]).build();
     let header = adw::HeaderBar::new();
+    header.add_css_class("um-header");
     header.set_show_title(false);
+    // Noctalia's settings window shows only a close button.
+    header.set_decoration_layout(Some(":close"));
     header.pack_start(
         &gtk::Label::builder()
             .label("UmbrielMod")
@@ -173,11 +174,12 @@ pub fn build(app: &adw::Application, state: State, theme: Rc<NoctaliaTheme>) -> 
         .application(app)
         .title("UmbrielMod")
         .default_width(1080)
-        .default_height(760)
+        .default_height(920)
         .width_request(360)
         .height_request(400)
         .content(&view)
         .build();
+    window.add_css_class("um-window");
     search.set_key_capture_widget(Some(&window));
 
     // Narrow windows: an icon-only sidebar and a shorter search box.
@@ -206,7 +208,6 @@ pub fn build(app: &adw::Application, state: State, theme: Rc<NoctaliaTheme>) -> 
         overridden,
         reset_page,
         current: Cell::new(0),
-        tabs: RefCell::default(),
         monitors: RefCell::new(Vec::new()),
     });
 
@@ -362,7 +363,10 @@ impl Ui {
             1 => "Unsaved changes".to_owned(),
             n => format!("Unsaved changes in {n} files"),
         });
-        self.save_button.set_sensitive(n > 0);
+        // Like Noctalia's header, Save and Undo only appear while there is
+        // something to save or undo.
+        self.save_button.set_visible(n > 0);
+        self.undo_button.set_visible(can_undo || n > 0);
         self.undo_button.set_sensitive(can_undo);
         self.reset_page.set_sensitive(!self.page_overrides().is_empty());
     }
@@ -406,22 +410,6 @@ impl Ui {
         self.update_header();
     }
 
-    fn title_row(icon: &str, title: &str) -> gtk::Box {
-        let b = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-        let img = gtk::Image::from_icon_name(icon);
-        img.add_css_class("um-page-title-icon");
-        b.append(&img);
-        b.append(
-            &gtk::Label::builder()
-                .label(title)
-                .xalign(0.0)
-                .css_classes(["um-page-title"])
-                .accessible_role(gtk::AccessibleRole::Heading)
-                .build(),
-        );
-        b
-    }
-
     /// Cards of rows, one per group, in the given order.
     fn add_groups(ctx: &Ctx, page: &Page, groups: BTreeMap<(usize, String), (String, Vec<&SchemaOption>)>) {
         for (_, (title, opts)) in groups {
@@ -438,64 +426,14 @@ impl Ui {
         let ctx = self.ctx();
         let options = self.options();
         let all = sections::auto_options(section, &options);
-        let page = Page::new(section.id);
-        page.append(&Self::title_row(section.icon, section.title));
-
-        // Pill tabs, one per config table, when the page shows several.
-        let tables: Vec<&str> = section
-            .tables
-            .iter()
-            .copied()
-            .filter(|t| all.iter().any(|o| o.section() == *t))
-            .collect();
-        let tab = if tables.len() > 1 {
-            let tab = self
-                .tabs
-                .borrow()
-                .get(section.id)
-                .copied()
-                .unwrap_or(0)
-                .min(tables.len() - 1);
-            let bar = gtk::FlowBox::builder()
-                .selection_mode(gtk::SelectionMode::None)
-                .column_spacing(4)
-                .row_spacing(4)
-                .max_children_per_line(20)
-                .homogeneous(false)
-                .build();
-            let mut first: Option<gtk::ToggleButton> = None;
-            for (i, t) in tables.iter().enumerate() {
-                let b = gtk::ToggleButton::builder()
-                    .label(sections::humanize(t))
-                    .active(i == tab)
-                    .css_classes(["um-tab"])
-                    .build();
-                match &first {
-                    Some(f) => b.set_group(Some(f)),
-                    None => first = Some(b.clone()),
-                }
-                let ui = self.clone();
-                b.connect_toggled(move |b| {
-                    if b.is_active() {
-                        ui.tabs.borrow_mut().insert(section.id, i);
-                        ui.show_page(false);
-                    }
-                });
-                let child = gtk::FlowBoxChild::builder().child(&b).focusable(false).build();
-                bar.append(&child);
-            }
-            page.append(&bar);
-            Some(tables[tab])
-        } else {
-            None
-        };
+        let page = Page::new(section.id, section.icon, section.title);
 
         // Group rows by their parent table: tables in the page's order,
         // each table before its subtables, schema order within a group.
         let mut groups: BTreeMap<(usize, String), (String, Vec<&SchemaOption>)> = BTreeMap::new();
         let mut shown = 0;
         for o in all.iter().copied() {
-            if tab.is_some_and(|t| o.section() != t) || !self.shown(&ctx, o) {
+            if !self.shown(&ctx, o) {
                 continue;
             }
             shown += 1;
@@ -507,7 +445,7 @@ impl Ui {
             let group = sections::group_of(&o.path);
             groups
                 .entry((table, group.to_owned()))
-                .or_insert_with(|| (sections::group_title(group), Vec::new()))
+                .or_insert_with(|| (sections::card_title(group), Vec::new()))
                 .1
                 .push(o);
         }
@@ -551,8 +489,7 @@ impl Ui {
     fn build_search(self: &Rc<Self>, query: &str) -> gtk::Widget {
         let ctx = self.ctx();
         let options = self.options();
-        let page = Page::new("search");
-        page.append(&Self::title_row("system-search-symbolic", "Search results"));
+        let page = Page::new("search", "system-search-symbolic", "Search results");
 
         let pages = adw::PreferencesGroup::builder().title("Pages").build();
         let mut any = false;
@@ -596,7 +533,7 @@ impl Ui {
                 if !query.split_whitespace().all(|w| haystack.contains(w)) || !self.shown(&ctx, o) {
                     continue;
                 }
-                let gt = sections::group_title(group);
+                let gt = sections::card_title(group);
                 let title = if gt == s.title {
                     s.title.to_owned()
                 } else {

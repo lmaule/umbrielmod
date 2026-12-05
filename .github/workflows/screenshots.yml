@@ -1,0 +1,48 @@
+name: Screenshots
+
+# Renders the app on a current Fedora (newer GTK and libadwaita than the
+# Ubuntu build machines) and pushes the PNGs to the ci-screenshots branch,
+# to check the look where libadwaita uses CSS variables.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["noctalia-look-*"]
+
+permissions:
+  contents: write
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-24.04
+    container: fedora:latest
+    steps:
+      - name: Install dependencies
+        run: |
+          dnf install -y --setopt=install_weak_deps=False git cargo rust gtk4-devel libadwaita-devel \
+            xorg-x11-server-Xvfb xorg-x11-xauth xdotool ImageMagick rsms-inter-fonts \
+            adwaita-icon-theme which procps-ng
+      - uses: actions/checkout@v5
+      - name: Build
+        run: cargo build --release -p umbrielmod
+      - name: Versions
+        run: rpm -q gtk4 libadwaita
+      - name: Take screenshots
+        run: |
+          mkdir -p ~/.config/fontconfig
+          printf '<?xml version="1.0"?><fontconfig><alias><family>sans-serif</family><prefer><family>Inter</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf
+          packaging/screenshots.sh target/release/umbrielmod shots appearance input keybinds
+      - name: Push to ci-screenshots
+        run: |
+          git config --global --add safe.directory "$PWD"
+          sha=$(git rev-parse --short HEAD)
+          versions=$(rpm -q gtk4 libadwaita | tr '\n' ' ')
+          git fetch origin ci-screenshots || true
+          git checkout --orphan ci-screenshots-new
+          git rm -rf --cached . >/dev/null
+          mkdir -p /tmp/shots && cp shots/*.png /tmp/shots/
+          git clean -fdxq
+          cp /tmp/shots/*.png .
+          git add *.png
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" \
+            commit -qm "Screenshots of $sha on $versions"
+          git push -f origin ci-screenshots-new:ci-screenshots

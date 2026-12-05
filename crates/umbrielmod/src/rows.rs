@@ -164,7 +164,7 @@ pub fn build(ctx: &Ctx, opt: &SchemaOption) -> gtk::Widget {
         reset: gtk::Button::builder()
             .label("Reset")
             .valign(gtk::Align::Center)
-            .css_classes(["flat"])
+            .css_classes(["flat", "um-reset"])
             .tooltip_text("Remove from your config and go back to the default")
             .build(),
     };
@@ -351,6 +351,7 @@ fn text_entry(text: &str, apply: impl Fn(&str) -> Result<(), ()> + 'static) -> g
     let entry = gtk::Entry::builder()
         .text(text)
         .width_chars(22)
+        .css_classes(["um-text"])
         .valign(gtk::Align::Center)
         .build();
     let last = Rc::new(RefCell::new(text.to_owned()));

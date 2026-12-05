@@ -5,6 +5,11 @@
 //! startup, so this loads that file into the app directly and reloads it
 //! whenever Noctalia rewrites it: a new palette or wallpaper recolours the
 //! app straight away. Dark and light follow the system through libadwaita.
+//!
+//! Noctalia writes libadwaita's old named colours (`@define-color
+//! accent_bg_color ...`). Since 1.6, libadwaita's own widgets read CSS
+//! variables (`--accent-bg-color`) instead, so on those versions each named
+//! colour the file defines is also set as the matching variable.
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -74,9 +79,47 @@ impl NoctaliaTheme {
 }
 
 fn load_into(provider: &gtk::CssProvider, path: &std::path::Path) {
-    if path.is_file() {
-        provider.load_from_path(path);
-    } else {
-        provider.load_from_string("");
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let uses_variables = adw::major_version() > 1 || adw::minor_version() >= 6;
+    provider.load_from_string(&with_variables(&text, uses_variables));
+}
+
+/// The palette CSS, plus a `:root` block that sets libadwaita's CSS
+/// variables from the named colours it defines.
+pub fn with_variables(css: &str, uses_variables: bool) -> String {
+    if !uses_variables {
+        return css.to_owned();
+    }
+    let defs: Vec<(&str, &str)> = css
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("@define-color"))
+        .filter_map(|rest| {
+            let (name, value) = rest.trim().split_once(char::is_whitespace)?;
+            let value = value.trim().trim_end_matches(';').trim();
+            let ok = name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+            (ok && !value.is_empty() && !value.contains('{')).then_some((name, value))
+        })
+        .collect();
+    if defs.is_empty() {
+        return css.to_owned();
+    }
+    let mut out = String::from(css);
+    out.push_str("\n:root {\n");
+    for (name, value) in defs {
+        out.push_str(&format!("  --{}: {value};\n", name.replace('_', "-")));
+    }
+    out.push_str("}\n");
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn named_colours_become_variables() {
+        let css = "@define-color accent_bg_color #c4c6ff;\n@define-color window_bg_color #131318;\n";
+        let out = super::with_variables(css, true);
+        assert!(out.contains("--accent-bg-color: #c4c6ff;"));
+        assert!(out.contains("--window-bg-color: #131318;"));
+        assert_eq!(super::with_variables(css, false), css);
     }
 }

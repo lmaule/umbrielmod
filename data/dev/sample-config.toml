@@ -1,0 +1,7 @@
+# Sample config for screenshots.
+[appearance]
+border_width = 3
+corner_radius = 12
+
+[input.keyboard]
+repeat_rate = 30
