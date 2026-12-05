@@ -99,8 +99,9 @@ switch > slider, switch:checked > slider {
 }
 .um-card list.boxed-list > row > box.header {
   min-height: 0;
-  padding: 6px 0;
+  padding: 2px 0;
 }
+.um-card list.boxed-list > row > box.header > box.title { border-spacing: 1px; padding: 4px 0; }
 .um-card list.boxed-list > row:hover { background: none; }
 .um-card row .title {
   font-size: 14px;
@@ -115,8 +116,8 @@ switch > slider, switch:checked > slider {
 
 /* Override badge */
 .um-badge {
-  background: mix(@accent_bg_color, @window_bg_color, 0.62);
-  color: mix(@accent_bg_color, @window_fg_color, 0.3);
+  background: mix(@accent_fg_color, @accent_bg_color, 0.28);
+  color: mix(@accent_bg_color, white, 0.5);
   font-size: 13px;
   font-weight: 700;
   padding: 1px 5px;
@@ -129,7 +130,7 @@ switch > slider, switch:checked > slider {
   background: alpha(currentColor, 0.06);
 }
 .um-segmented > button, .um-segmented > entry {
-  min-height: 36px;
+  min-height: 34px;
   border-radius: 0;
   padding: 0 12px;
   background: none;
