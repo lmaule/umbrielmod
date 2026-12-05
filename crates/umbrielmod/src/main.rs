@@ -18,6 +18,7 @@ pub const APP_ID: &str = "io.github.lmaule.UmbrielMod";
 
 fn main() -> gtk::glib::ExitCode {
     let app = adw::Application::builder().application_id(APP_ID).build();
+    app.connect_startup(|_| gtk::Window::set_default_icon_name(APP_ID));
     // Keep the window alive for the life of the app.
     let ui: Rc<RefCell<Option<Rc<window::Ui>>>> = Rc::default();
     app.connect_activate(move |app| {

@@ -56,6 +56,23 @@ Your config stays yours. UmbrielMod:
 | `crates/umbrielmod` | The GTK 4 / libadwaita app. |
 | `data/dev` | A sample schema and a stand-in `umbriel` for developing without Umbriel installed. |
 
+## Installing
+
+Download a package from the
+[releases page](https://github.com/lmaule/umbrielmod/releases), or from the
+artifacts of the latest **Packages** workflow run for an unreleased build.
+
+| Package | For | Install |
+|---|---|---|
+| `umbrielmod_*_amd64.deb` | Ubuntu 24.04+, Debian 13+ | `sudo apt install ./umbrielmod_*_amd64.deb` |
+| `umbrielmod-*.x86_64.rpm` | Fedora 40+, openSUSE Tumbleweed | `sudo dnf install ./umbrielmod-*.x86_64.rpm` |
+| `UmbrielMod-*-x86_64.AppImage` | Any x86_64 distribution (GTK and libadwaita bundled) | `chmod +x UmbrielMod-*.AppImage && ./UmbrielMod-*.AppImage` |
+
+The .deb and .rpm need GTK 4.14+ and libadwaita 1.5+ from your
+distribution. All three expect `umbriel` on your `PATH`.
+
+To publish a release, push a tag: `git tag v0.1.0 && git push origin v0.1.0`.
+
 ## Building
 
 Needs Rust, GTK 4.14+ and libadwaita 1.5+ (on Arch:

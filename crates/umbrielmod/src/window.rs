@@ -329,7 +329,7 @@ impl Ui {
             Box::new(move || {
                 adw::AboutDialog::builder()
                     .application_name("UmbrielMod")
-                    .application_icon("preferences-system-symbolic")
+                    .application_icon(crate::APP_ID)
                     .version(env!("CARGO_PKG_VERSION"))
                     .comments("Settings for the Umbriel Wayland compositor")
                     .website("https://github.com/lmaule/umbrielmod")

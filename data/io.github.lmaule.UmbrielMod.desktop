@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=UmbrielMod
+GenericName=Umbriel Settings
+Comment=Change settings for the Umbriel Wayland compositor
+Exec=umbrielmod
+Icon=io.github.lmaule.UmbrielMod
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+Keywords=umbriel;compositor;wayland;keybinds;shortcuts;monitor;display;noctalia;
+StartupNotify=true

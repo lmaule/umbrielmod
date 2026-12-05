@@ -1,0 +1,55 @@
+name: Packages
+
+# Builds the .deb, .rpm and AppImage on every push, so each branch has
+# downloadable packages under the run's artifacts. Pushing a tag such as
+# v0.1.0 also publishes them as a GitHub release.
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev libadwaita-1-dev rpm file desktop-file-utils appstream librsvg2-common
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install packagers
+        run: cargo install --locked cargo-deb cargo-generate-rpm
+      - name: Check desktop entry and metadata
+        run: |
+          desktop-file-validate data/io.github.lmaule.UmbrielMod.desktop
+          appstreamcli validate --no-net data/io.github.lmaule.UmbrielMod.metainfo.xml
+      - name: Build
+        run: cargo build --release -p umbrielmod
+      - name: .deb
+        run: cargo deb -p umbrielmod --no-build
+      - name: .rpm
+        run: cargo generate-rpm -p crates/umbrielmod
+      - name: AppImage
+        run: ./packaging/build-appimage.sh
+      - name: Collect
+        run: |
+          mkdir -p dist
+          cp target/debian/*.deb target/generate-rpm/*.rpm target/appimage/*.AppImage dist/
+          (cd dist && sha256sum * > SHA256SUMS)
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: umbrielmod-packages
+          path: dist/*
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
