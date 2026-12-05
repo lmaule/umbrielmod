@@ -136,6 +136,15 @@ pub fn auto_options<'a>(section: &Section, options: &'a [SchemaOption]) -> Vec<&
         .collect()
 }
 
+/// Tables shown only with the Advanced switch on.
+const ADVANCED_TABLES: &[&str] = &["drm"];
+
+/// Expert settings: hardware tables, and values only editable as raw TOML.
+pub fn is_advanced(o: &SchemaOption) -> bool {
+    ADVANCED_TABLES.contains(&o.section())
+        || !matches!(o.kind.as_str(), "bool" | "int" | "float" | "string" | "color")
+}
+
 /// `border_width` -> `Border width`, `prefer_no_csd` -> `Prefer no CSD`.
 pub fn humanize(key: &str) -> String {
     const UPPER: &[&str] = &[

@@ -7,6 +7,13 @@ compositor, built with Rust, GTK 4 and libadwaita. It edits your
 
 ![UmbrielMod's Appearance page, coloured by Noctalia](docs/screenshot.png)
 
+The layout follows Noctalia's own settings window: search at the top left,
+**Advanced** and **Overridden** switches with **Reset Page** at the top right,
+an icon sidebar, pill tabs and collapsible cards. Settings your config changes
+carry an **Override** badge with a **Reset** button; Overridden hides the rest.
+Advanced shows expert settings (such as `[drm]` and raw TOML values) and the
+Advanced page.
+
 > Early development. Every page works; see below for what's still rough.
 
 | Page | What it does |

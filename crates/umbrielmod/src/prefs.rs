@@ -16,20 +16,34 @@ fn read() -> DocumentMut {
         .unwrap_or_default()
 }
 
-/// On by default.
-pub fn follow_noctalia() -> bool {
-    read()
-        .get("follow_noctalia")
-        .and_then(|i| i.as_bool())
-        .unwrap_or(true)
+fn get_bool(key: &str, default: bool) -> bool {
+    read().get(key).and_then(|i| i.as_bool()).unwrap_or(default)
 }
 
-pub fn set_follow_noctalia(on: bool) {
+fn set_bool(key: &str, on: bool) {
     let Some(p) = path() else { return };
     let mut doc = read();
-    doc["follow_noctalia"] = value(on);
+    doc[key] = value(on);
     if let Some(dir) = p.parent() {
         let _ = fs::create_dir_all(dir);
     }
     let _ = fs::write(p, doc.to_string());
+}
+
+/// On by default.
+pub fn follow_noctalia() -> bool {
+    get_bool("follow_noctalia", true)
+}
+
+pub fn set_follow_noctalia(on: bool) {
+    set_bool("follow_noctalia", on);
+}
+
+/// The header's Advanced switch. Off by default.
+pub fn show_advanced() -> bool {
+    get_bool("show_advanced", false)
+}
+
+pub fn set_show_advanced(on: bool) {
+    set_bool("show_advanced", on);
 }

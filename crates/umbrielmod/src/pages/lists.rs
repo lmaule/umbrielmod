@@ -45,7 +45,7 @@ pub const SCRATCHPADS: Kind = Kind {
     template: "[[scratchpad]]\nname = \"terminal\"\n",
 };
 
-pub fn build(ctx: &Ctx, page: &adw::PreferencesPage, kind: &'static Kind) {
+pub fn build(ctx: &Ctx, page: &crate::card::Page, kind: &'static Kind) {
     let entries = tables::entries(&ctx.state.borrow().set, kind.key);
     let g = adw::PreferencesGroup::builder()
         .title(format!("{} ({})", kind.title, entries.len()))

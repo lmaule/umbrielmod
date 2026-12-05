@@ -84,9 +84,13 @@ dropdown, entry, colour button):
 
 ## 5. Stack
 
-- Rust, `gtk4` + `libadwaita` crates (`AdwNavigationSplitView`,
-  `AdwPreferencesPage`, `AdwSwitchRow`, `AdwSpinRow`, `AdwComboRow`,
-  `AdwEntryRow`), likely with `relm4` for app structure.
+- Rust, `gtk4` + `libadwaita` crates. The look follows Noctalia's settings
+  window (mockup option 6, approved 2026-12-05): search and Advanced /
+  Overridden / Reset Page under the header, icon sidebar with a pill
+  selection, accent page titles, pill tabs per config table, collapsible
+  cards (`card.rs`), segmented buttons for short choice lists and steppers
+  for numbers. Styling is `style.css`, using libadwaita named colours so the
+  Noctalia palette recolours it.
 - `toml_edit` for editing, `serde_json` for schema and validate output.
 - Licence to decide: MIT matches Umbriel and NiriMod.
 

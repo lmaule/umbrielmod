@@ -1,4 +1,6 @@
 mod actions;
+mod card;
+mod descriptions;
 mod keybinds;
 mod pages;
 mod prefs;
@@ -18,7 +20,19 @@ pub const APP_ID: &str = "io.github.lmaule.UmbrielMod";
 
 fn main() -> gtk::glib::ExitCode {
     let app = adw::Application::builder().application_id(APP_ID).build();
-    app.connect_startup(|_| gtk::Window::set_default_icon_name(APP_ID));
+    app.connect_startup(|_| {
+        gtk::Window::set_default_icon_name(APP_ID);
+        let css = gtk::CssProvider::new();
+        css.load_from_string(include_str!("style.css"));
+        if let Some(display) = gtk::gdk::Display::default() {
+            // Below the Noctalia palette, which only redefines colours.
+            gtk::style_context_add_provider_for_display(
+                &display,
+                &css,
+                gtk::STYLE_PROVIDER_PRIORITY_APPLICATION - 1,
+            );
+        }
+    });
     // Keep the window alive for the life of the app.
     let ui: Rc<RefCell<Option<Rc<window::Ui>>>> = Rc::default();
     app.connect_activate(move |app| {

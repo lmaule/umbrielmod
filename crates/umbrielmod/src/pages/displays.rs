@@ -63,7 +63,7 @@ fn monitors(ctx: &Ctx) -> (Vec<Monitor>, Option<String>) {
     (out, error)
 }
 
-pub fn build(ctx: &Ctx, page: &adw::PreferencesPage) {
+pub fn build(ctx: &Ctx, page: &crate::card::Page) {
     let (list, error) = monitors(ctx);
     let options: Vec<SchemaOption> = ctx
         .state

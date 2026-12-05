@@ -12,7 +12,7 @@ use adw::prelude::*;
 
 use crate::rows::Ctx;
 
-pub fn extend(id: &str, ctx: &Ctx, page: &adw::PreferencesPage) {
+pub fn extend(id: &str, ctx: &Ctx, page: &crate::card::Page) {
     match id {
         "keybinds" => keybinds::build(ctx, page),
         "displays" => displays::build(ctx, page),

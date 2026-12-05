@@ -19,12 +19,12 @@ const RESERVED: &[&str] = &[
     "UMBRIEL_DINIT_READY_FD",
 ];
 
-pub fn build(ctx: &Ctx, page: &adw::PreferencesPage) {
+pub fn build(ctx: &Ctx, page: &crate::card::Page) {
     autostart(ctx, page);
     environment(ctx, page);
 }
 
-fn autostart(ctx: &Ctx, page: &adw::PreferencesPage) {
+fn autostart(ctx: &Ctx, page: &crate::card::Page) {
     let key = KeyPath::from_segments(["general", "autostart"]);
     let commands: Vec<String> = ctx
         .state
@@ -85,7 +85,7 @@ fn write_autostart(ctx: &Ctx, list: Vec<String>) {
     });
 }
 
-fn environment(ctx: &Ctx, page: &adw::PreferencesPage) {
+fn environment(ctx: &Ctx, page: &crate::card::Page) {
     // Names from every file; the value shown is the one in effect.
     let vars: Vec<(String, String, bool)> = {
         let st = ctx.state.borrow();

@@ -7,7 +7,7 @@ use adw::prelude::*;
 use crate::pages::{icon_button, text_editor};
 use crate::rows::Ctx;
 
-pub fn build(ctx: &Ctx, page: &adw::PreferencesPage) {
+pub fn build(ctx: &Ctx, page: &crate::card::Page) {
     let g = adw::PreferencesGroup::builder()
         .title("Config files")
         .description(

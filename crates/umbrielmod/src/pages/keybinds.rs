@@ -10,7 +10,7 @@ use crate::keybinds::{self, Bind};
 use crate::pages::icon_button;
 use crate::rows::Ctx;
 
-pub fn build(ctx: &Ctx, page: &adw::PreferencesPage) {
+pub fn build(ctx: &Ctx, page: &crate::card::Page) {
     let (binds, builtin) = keybinds::effective(&ctx.state.borrow().set);
     let conflicts = keybinds::conflicts(&binds);
 
