@@ -180,6 +180,16 @@ pub fn group_title(group: &str) -> String {
     humanize(group.rsplit('.').next().unwrap_or(group))
 }
 
+/// A card's heading. Subtables of `colors` read "Border colours" rather
+/// than a bare "Border", which would clash with Appearance's own cards.
+pub fn card_title(group: &str) -> String {
+    match group.split_once('.') {
+        Some(("colors", _)) => format!("{} colours", group_title(group)),
+        None if group == "colors" => "Colours".to_owned(),
+        _ => group_title(group),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,6 +201,9 @@ mod tests {
         assert_eq!(group_of("appearance.blur.radius"), "appearance.blur");
         assert_eq!(group_title("appearance.blur"), "Blur");
         assert_eq!(group_title("general"), "General");
+        assert_eq!(card_title("colors.border"), "Border colours");
+        assert_eq!(card_title("colors"), "Colours");
+        assert_eq!(card_title("appearance.blur"), "Blur");
     }
 
     #[test]
