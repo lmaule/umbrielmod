@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.lmaule.UmbrielMod</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>UmbrielMod</name>
+  <summary>Change settings for the Umbriel Wayland compositor</summary>
+  <developer id="io.github.lmaule">
+    <name>lmaule</name>
+  </developer>
+  <description>
+    <p>
+      UmbrielMod edits your Umbriel config file directly, keeping your
+      comments and formatting. Every change is checked with Umbriel before
+      it is saved, and the previous file is backed up first.
+    </p>
+    <ul>
+      <li>Settings pages built from Umbriel's own list of options</li>
+      <li>Keybinds with key recording and conflict warnings</li>
+      <li>Window, layer and workspace rules, scratchpads, displays</li>
+      <li>Follows the Noctalia colour scheme</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.lmaule.UmbrielMod.desktop</launchable>
+  <url type="homepage">https://github.com/lmaule/umbrielmod</url>
+  <url type="bugtracker">https://github.com/lmaule/umbrielmod/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/lmaule/umbrielmod/main/docs/screenshot.png</image>
+      <caption>The Appearance page with Noctalia colours</caption>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-05"/>
+  </releases>
+</component>

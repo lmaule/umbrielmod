@@ -1,0 +1,61 @@
+[package]
+name = "umbrielmod"
+description = "Settings app for the Umbriel Wayland compositor"
+authors = ["lmaule"]
+homepage = "https://github.com/lmaule/umbrielmod"
+readme = "../../README.md"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+umbriel-config = { path = "../umbriel-config" }
+gtk = { package = "gtk4", version = "0.11", features = ["v4_14"] }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_5"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[package.metadata.deb]
+name = "umbrielmod"
+maintainer = "lmaule <https://github.com/lmaule>"
+copyright = "lmaule and contributors"
+license-file = ["../../LICENSE", "0"]
+section = "x11"
+priority = "optional"
+depends = "$auto, libgtk-4-1 (>= 4.14), libadwaita-1-0 (>= 1.5)"
+recommends = "umbriel"
+extended-description = """\
+UmbrielMod edits your Umbriel config file directly, keeping your comments and \
+formatting. Changes are checked with Umbriel before saving and the previous \
+file is backed up first. It can follow the Noctalia colour scheme."""
+assets = [
+    ["target/release/umbrielmod", "usr/bin/", "755"],
+    ["../../data/io.github.lmaule.UmbrielMod.desktop", "usr/share/applications/", "644"],
+    ["../../data/io.github.lmaule.UmbrielMod.metainfo.xml", "usr/share/metainfo/", "644"],
+    ["../../data/icons/io.github.lmaule.UmbrielMod.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+    ["../../README.md", "usr/share/doc/umbrielmod/README.md", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "umbrielmod"
+license = "GPL-3.0-or-later"
+summary = "Settings app for the Umbriel Wayland compositor"
+assets = [
+    { source = "target/release/umbrielmod", dest = "/usr/bin/umbrielmod", mode = "755" },
+    { source = "../../data/io.github.lmaule.UmbrielMod.desktop", dest = "/usr/share/applications/io.github.lmaule.UmbrielMod.desktop", mode = "644" },
+    { source = "../../data/io.github.lmaule.UmbrielMod.metainfo.xml", dest = "/usr/share/metainfo/io.github.lmaule.UmbrielMod.metainfo.xml", mode = "644" },
+    { source = "../../data/icons/io.github.lmaule.UmbrielMod.svg", dest = "/usr/share/icons/hicolor/scalable/apps/io.github.lmaule.UmbrielMod.svg", mode = "644" },
+    { source = "../../LICENSE", dest = "/usr/share/licenses/umbrielmod/LICENSE", mode = "644", doc = true },
+    { source = "../../README.md", dest = "/usr/share/doc/umbrielmod/README.md", mode = "644", doc = true },
+]
+
+[package.metadata.generate-rpm.requires]
+gtk4 = ">= 4.14"
+libadwaita = ">= 1.5"
+
+[package.metadata.generate-rpm.recommends]
+umbriel = "*"
