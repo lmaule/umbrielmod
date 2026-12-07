@@ -5,3 +5,12 @@ corner_radius = 12
 
 [input.keyboard]
 repeat_rate = 30
+
+[output.DP-1]
+hdr = "auto"
+vrr = "fullscreen"
+sdr_gamut = "srgb"
+bit_depth = 10
+
+[effects.preset.vignette]
+kind = "screen"

@@ -146,7 +146,10 @@ const ADVANCED_TABLES: &[&str] = &["drm"];
 /// Expert settings: hardware tables, and values only editable as raw TOML.
 pub fn is_advanced(o: &SchemaOption) -> bool {
     ADVANCED_TABLES.contains(&o.section())
-        || !matches!(o.kind.as_str(), "bool" | "int" | "float" | "string" | "color")
+        || !matches!(
+            o.kind.as_str(),
+            "bool" | "int" | "float" | "string" | "enum" | "color"
+        )
 }
 
 /// `border_width` -> `Border width`, `prefer_no_csd` -> `Prefer no CSD`.

@@ -4,6 +4,7 @@ mod advanced;
 mod displays;
 mod keybinds;
 mod lists;
+mod output_rows;
 mod rule_form;
 mod startup;
 

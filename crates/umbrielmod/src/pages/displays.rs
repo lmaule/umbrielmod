@@ -140,10 +140,21 @@ pub fn build(ctx: &Ctx, page: &crate::card::Page) {
             .build();
         for o in &options {
             let is_mode = is_mode_option(&o.path);
+            let leaf = o
+                .path
+                .strip_prefix("output.<name>.")
+                .unwrap_or_default()
+                .to_owned();
             let mut o = o.clone();
             o.path = o.path.replacen("<name>", &quote(&m.name), 1);
             if is_mode && !m.modes.is_empty() {
                 for row in mode_rows(ctx, &m.name, &m.modes, &o) {
+                    g.add(&row);
+                }
+                continue;
+            }
+            if let Some(special) = super::output_rows::build(ctx, &o, &leaf) {
+                for row in special {
                     g.add(&row);
                 }
                 continue;

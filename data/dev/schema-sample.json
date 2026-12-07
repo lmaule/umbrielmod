@@ -3,60 +3,49 @@
  "revision": null,
  "options": [
   {
-   "path": "general.mod_key",
-   "type": "string",
-   "values": [
-    "Super",
-    "Alt",
-    "Ctrl",
-    "Shift"
-   ],
-   "default": "Super"
-  },
-  {
-   "path": "general.xwayland",
+   "path": "animation.enabled",
    "type": "bool",
    "default": true
   },
   {
-   "path": "general.show_cheatsheet",
+   "path": "animation.speed",
+   "type": "float",
+   "min": 0.1,
+   "max": 10,
+   "default": 1.0
+  },
+  {
+   "path": "appearance.blur.brightness",
+   "type": "float",
+   "min": 0,
+   "max": 2,
+   "default": 0.9
+  },
+  {
+   "path": "appearance.blur.enabled",
    "type": "bool",
    "default": true
   },
   {
-   "path": "general.focus_on_activate",
-   "type": "bool",
-   "default": false
+   "path": "appearance.blur.noise",
+   "type": "float",
+   "min": 0,
+   "max": 1,
+   "default": 0.02
   },
   {
-   "path": "general.attach_modal_dialogs",
-   "type": "bool",
-   "default": true
+   "path": "appearance.blur.passes",
+   "type": "int",
+   "min": 0,
+   "max": 8,
+   "default": 2
   },
   {
-   "path": "general.autostart",
-   "type": "string_array",
-   "default": []
-  },
-  {
-   "path": "events.lid_close",
-   "type": "string",
-   "default": ""
-  },
-  {
-   "path": "events.lid_open",
-   "type": "string",
-   "default": ""
-  },
-  {
-   "path": "screencast.disable_dynamic_confirmation",
-   "type": "bool",
-   "default": false
-  },
-  {
-   "path": "appearance.prefer_no_csd",
-   "type": "bool",
-   "default": true
+   "path": "appearance.blur.radius",
+   "type": "int",
+   "min": 0,
+   "max": 100,
+   "default": 5
   },
   {
    "path": "appearance.border_width",
@@ -64,13 +53,6 @@
    "min": 0,
    "max": 64,
    "default": 2
-  },
-  {
-   "path": "appearance.outer_border_width",
-   "type": "int",
-   "min": 0,
-   "max": 64,
-   "default": 0
   },
   {
    "path": "appearance.corner_radius",
@@ -92,52 +74,16 @@
    "default": true
   },
   {
-   "path": "appearance.blur.enabled",
+   "path": "appearance.outer_border_width",
+   "type": "int",
+   "min": 0,
+   "max": 64,
+   "default": 0
+  },
+  {
+   "path": "appearance.prefer_no_csd",
    "type": "bool",
    "default": true
-  },
-  {
-   "path": "appearance.blur.passes",
-   "type": "int",
-   "min": 0,
-   "max": 8,
-   "default": 2
-  },
-  {
-   "path": "appearance.blur.radius",
-   "type": "int",
-   "min": 0,
-   "max": 100,
-   "default": 5
-  },
-  {
-   "path": "appearance.blur.noise",
-   "type": "float",
-   "min": 0,
-   "max": 1,
-   "default": 0.02
-  },
-  {
-   "path": "appearance.blur.brightness",
-   "type": "float",
-   "min": 0,
-   "max": 2,
-   "default": 0.9
-  },
-  {
-   "path": "colors.background",
-   "type": "color",
-   "default": "#7AA3FFFF"
-  },
-  {
-   "path": "colors.text_primary",
-   "type": "color",
-   "default": "#7AA3FFFF"
-  },
-  {
-   "path": "colors.text_muted",
-   "type": "color",
-   "default": "#7AA3FFFF"
   },
   {
    "path": "colors.accent_primary",
@@ -150,12 +96,7 @@
    "default": "#7AA3FFFF"
   },
   {
-   "path": "colors.warning",
-   "type": "color",
-   "default": "#7AA3FFFF"
-  },
-  {
-   "path": "colors.error",
+   "path": "colors.background",
    "type": "color",
    "default": "#7AA3FFFF"
   },
@@ -165,32 +106,157 @@
    "default": "#292933FF"
   },
   {
-   "path": "colors.border.unfocused",
-   "type": "color",
-   "default": "#292933FF"
-  },
-  {
    "path": "colors.border.outer",
    "type": "color",
    "default": "#292933FF"
   },
   {
-   "path": "layout.mode",
-   "type": "string",
-   "values": [
-    "scrolling",
-    "dwindle",
-    "master",
-    "stacking"
-   ],
-   "default": "scrolling"
+   "path": "colors.border.unfocused",
+   "type": "color",
+   "default": "#292933FF"
   },
   {
-   "path": "layout.gap",
+   "path": "colors.error",
+   "type": "color",
+   "default": "#7AA3FFFF"
+  },
+  {
+   "path": "colors.text_muted",
+   "type": "color",
+   "default": "#7AA3FFFF"
+  },
+  {
+   "path": "colors.text_primary",
+   "type": "color",
+   "default": "#7AA3FFFF"
+  },
+  {
+   "path": "colors.warning",
+   "type": "color",
+   "default": "#7AA3FFFF"
+  },
+  {
+   "path": "events.lid_close",
+   "type": "string",
+   "default": ""
+  },
+  {
+   "path": "events.lid_open",
+   "type": "string",
+   "default": ""
+  },
+  {
+   "path": "general.attach_modal_dialogs",
+   "type": "bool",
+   "default": true
+  },
+  {
+   "path": "general.autostart",
+   "type": "string_array",
+   "default": []
+  },
+  {
+   "path": "general.focus_on_activate",
+   "type": "bool",
+   "default": false
+  },
+  {
+   "path": "general.mod_key",
+   "type": "enum",
+   "values": [
+    "Super",
+    "Alt",
+    "Ctrl",
+    "Shift"
+   ],
+   "default": "Super"
+  },
+  {
+   "path": "general.show_cheatsheet",
+   "type": "bool",
+   "default": true
+  },
+  {
+   "path": "general.xwayland",
+   "type": "bool",
+   "default": true
+  },
+  {
+   "path": "input.keyboard.layout",
+   "type": "string",
+   "default": ""
+  },
+  {
+   "path": "input.keyboard.numlock_toggle",
+   "type": "bool",
+   "default": true
+  },
+  {
+   "path": "input.keyboard.repeat_delay",
    "type": "int",
    "min": 0,
-   "max": 200,
-   "default": 8
+   "max": 10000,
+   "default": 600
+  },
+  {
+   "path": "input.keyboard.repeat_rate",
+   "type": "int",
+   "min": 0,
+   "max": 1000,
+   "default": 25
+  },
+  {
+   "path": "input.keyboard.track_layout",
+   "type": "enum",
+   "values": [
+    "global",
+    "window"
+   ],
+   "default": "global"
+  },
+  {
+   "path": "input.touchpad.natural_scroll",
+   "type": "bool"
+  },
+  {
+   "path": "input.touchpad.scroll_method",
+   "type": "enum",
+   "values": [
+    "two_finger",
+    "edge",
+    "none"
+   ]
+  },
+  {
+   "path": "input.touchpad.sensitivity",
+   "type": "float",
+   "min": -1,
+   "max": 1
+  },
+  {
+   "path": "input.touchpad.tap",
+   "type": "bool"
+  },
+  {
+   "path": "keybinds",
+   "type": "map"
+  },
+  {
+   "path": "layer_rule[].blur",
+   "type": "bool"
+  },
+  {
+   "path": "layer_rule[].match.namespace",
+   "type": "string"
+  },
+  {
+   "path": "layout.client_maximize",
+   "type": "enum",
+   "values": [
+    "column",
+    "edges"
+   ],
+   "default": "column"
   },
   {
    "path": "layout.extent_presets",
@@ -202,123 +268,49 @@
    ]
   },
   {
-   "path": "layout.client_maximize",
-   "type": "string",
-   "values": [
-    "column",
-    "edges"
-   ],
-   "default": "column"
-  },
-  {
-   "path": "input.keyboard.layout",
-   "type": "string",
-   "default": ""
-  },
-  {
-   "path": "input.keyboard.repeat_rate",
+   "path": "layout.gap",
    "type": "int",
    "min": 0,
-   "max": 1000,
-   "default": 25
+   "max": 200,
+   "default": 8
   },
   {
-   "path": "input.keyboard.repeat_delay",
-   "type": "int",
-   "min": 0,
-   "max": 10000,
-   "default": 600
-  },
-  {
-   "path": "input.keyboard.numlock_toggle",
-   "type": "bool",
-   "default": true
-  },
-  {
-   "path": "input.keyboard.track_layout",
-   "type": "string",
+   "path": "layout.mode",
+   "type": "enum",
    "values": [
-    "global",
-    "window"
+    "scrolling",
+    "dwindle",
+    "master",
+    "stacking"
    ],
-   "default": "global"
+   "default": "scrolling"
   },
   {
-   "path": "input.touchpad.tap",
-   "type": "bool"
-  },
-  {
-   "path": "input.touchpad.natural_scroll",
-   "type": "bool"
-  },
-  {
-   "path": "input.touchpad.sensitivity",
-   "type": "float",
-   "min": -1,
-   "max": 1
-  },
-  {
-   "path": "input.touchpad.scroll_method",
-   "type": "string",
-   "values": [
-    "two_finger",
-    "edge",
-    "none"
-   ]
-  },
-  {
-   "path": "animation.enabled",
-   "type": "bool",
-   "default": true
-  },
-  {
-   "path": "animation.speed",
-   "type": "float",
-   "min": 0.1,
+   "path": "output.<name>.bit_depth",
+   "type": "int",
+   "min": 8,
    "max": 10,
-   "default": 1.0
+   "default": 8
   },
   {
-   "path": "window_rule[].match.app_id",
-   "type": "string"
+   "path": "output.<name>.color_profile",
+   "type": "string",
+   "values": [
+    "none",
+    "edid"
+   ],
+   "format": "path",
+   "default": "none"
   },
   {
-   "path": "window_rule[].match.title",
-   "type": "string"
+   "path": "output.<name>.cyclic_workspaces",
+   "type": "bool",
+   "default": false
   },
   {
-   "path": "window_rule[].floating",
-   "type": "bool"
-  },
-  {
-   "path": "window_rule[].opacity",
-   "type": "float",
-   "min": 0.0,
-   "max": 1.0
-  },
-  {
-   "path": "window_rule[].workspace",
-   "type": "string"
-  },
-  {
-   "path": "layer_rule[].match.namespace",
-   "type": "string"
-  },
-  {
-   "path": "layer_rule[].blur",
-   "type": "bool"
-  },
-  {
-   "path": "scratchpad[].name",
-   "type": "string"
-  },
-  {
-   "path": "keybinds",
-   "type": "map"
-  },
-  {
-   "path": "window_rule",
-   "type": "array_of_tables"
+   "path": "output.<name>.direct_scanout",
+   "type": "bool",
+   "default": true
   },
   {
    "path": "output.<name>.enabled",
@@ -326,13 +318,62 @@
    "default": true
   },
   {
+   "path": "output.<name>.focus_at_startup",
+   "type": "bool",
+   "default": false
+  },
+  {
+   "path": "output.<name>.hdr",
+   "type": "enum",
+   "values": [
+    "off",
+    "on",
+    "auto",
+    "fullscreen"
+   ],
+   "default": "off"
+  },
+  {
+   "path": "output.<name>.layout",
+   "type": "table"
+  },
+  {
+   "path": "output.<name>.layout.mode",
+   "type": "enum",
+   "values": [
+    "scrolling",
+    "dwindle",
+    "master",
+    "stacking"
+   ]
+  },
+  {
+   "path": "output.<name>.layout.scrolling",
+   "type": "table"
+  },
+  {
+   "path": "output.<name>.layout.scrolling.default_extent_fraction",
+   "type": "float",
+   "min": 0.1,
+   "max": 4
+  },
+  {
+   "path": "output.<name>.min_workspaces",
+   "type": "int",
+   "min": 1,
+   "max": 100,
+   "default": 1
+  },
+  {
    "path": "output.<name>.mode",
    "type": "string",
-   "default": "preferred"
+   "format": "output_mode"
   },
   {
    "path": "output.<name>.position",
-   "type": "int_array"
+   "type": "int_array",
+   "min": -100000,
+   "max": 100000
   },
   {
    "path": "output.<name>.scale",
@@ -342,8 +383,48 @@
    "default": 1.0
   },
   {
-   "path": "output.<name>.transform",
+   "path": "output.<name>.screen_cast_effect",
    "type": "string",
+   "format": "effect"
+  },
+  {
+   "path": "output.<name>.screen_effect",
+   "type": "string",
+   "format": "effect"
+  },
+  {
+   "path": "output.<name>.sdr_gamut",
+   "type": "enum",
+   "values": [
+    "srgb",
+    "native"
+   ],
+   "default": "native"
+  },
+  {
+   "path": "output.<name>.sdr_transfer",
+   "type": "enum",
+   "values": [
+    "gamma22",
+    "srgb"
+   ],
+   "default": "gamma22"
+  },
+  {
+   "path": "output.<name>.sdr_white",
+   "type": "float",
+   "min": 80,
+   "max": 1000,
+   "default": 203
+  },
+  {
+   "path": "output.<name>.tearing",
+   "type": "bool",
+   "default": false
+  },
+  {
+   "path": "output.<name>.transform",
+   "type": "enum",
    "values": [
     "normal",
     "90",
@@ -358,24 +439,68 @@
   },
   {
    "path": "output.<name>.vrr",
-   "type": "string",
+   "type": "enum",
    "values": [
     "disabled",
     "always",
-    "fullscreen"
+    "fullscreen",
+    "fullscreen_any"
    ],
    "default": "disabled"
   },
   {
-   "path": "output.<name>.hdr",
-   "type": "string",
+   "path": "output.<name>.workspace_axis",
+   "type": "enum",
    "values": [
-    "off",
-    "on",
-    "auto",
-    "fullscreen"
+    "vertical",
+    "horizontal"
    ],
-   "default": "off"
+   "default": "vertical"
+  },
+  {
+   "path": "output.<name>.workspaces",
+   "type": "int_or_string_array",
+   "values": [
+    "dynamic"
+   ],
+   "min": 1,
+   "max": 100,
+   "default": "dynamic"
+  },
+  {
+   "path": "scratchpad[].name",
+   "type": "string"
+  },
+  {
+   "path": "screencast.disable_dynamic_confirmation",
+   "type": "bool",
+   "default": false
+  },
+  {
+   "path": "window_rule",
+   "type": "array_of_tables"
+  },
+  {
+   "path": "window_rule[].floating",
+   "type": "bool"
+  },
+  {
+   "path": "window_rule[].match.app_id",
+   "type": "string"
+  },
+  {
+   "path": "window_rule[].match.title",
+   "type": "string"
+  },
+  {
+   "path": "window_rule[].opacity",
+   "type": "float",
+   "min": 0.0,
+   "max": 1.0
+  },
+  {
+   "path": "window_rule[].workspace",
+   "type": "string"
   }
  ]
 }

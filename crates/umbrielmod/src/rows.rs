@@ -202,6 +202,16 @@ fn parse_number(text: &str) -> Option<f64> {
     t[..end].parse().ok()
 }
 
+/// A row's title: the key's last part, or for `layout.mode` and the like,
+/// the last two, since "Mode" alone reads like the display mode.
+pub fn title(key: &KeyPath) -> String {
+    match key.segments() {
+        [.., parent, leaf] if leaf == "mode" && parent == "layout" => "Layout mode".to_owned(),
+        [.., leaf] => humanize(leaf),
+        [] => String::new(),
+    }
+}
+
 pub fn build(ctx: &Ctx, opt: &SchemaOption) -> gtk::Widget {
     let Ok(key) = KeyPath::parse(&opt.path) else {
         return adw::ActionRow::builder().title(&opt.path).build().upcast();
@@ -217,7 +227,7 @@ pub fn build(ctx: &Ctx, opt: &SchemaOption) -> gtk::Widget {
         }
         subtitle.push_str("Set by Noctalia; change it to override");
     }
-    let (row, marks) = marked_row(ctx, &key, &humanize(&leaf), &subtitle);
+    let (row, marks) = marked_row(ctx, &key, &title(&key), &subtitle);
     // Set a value and update the badge.
     let setter = {
         let (c, k, m) = (ctx.clone(), key.clone(), marks.clone());
@@ -292,31 +302,51 @@ pub fn build(ctx: &Ctx, opt: &SchemaOption) -> gtk::Widget {
                 ));
             }
         }
-        ("string", false) => {
-            let mut values: Vec<String> = opt.values.clone();
-            let now = str_value();
+        ("string" | "enum", false) => {
+            // `None` is "not set": an option without a default inherits
+            // its value from elsewhere, so it gets an entry that removes it.
+            let inherit = default.map_or(true, serde_json::Value::is_null);
+            let mut values: Vec<Option<String>> = Vec::new();
+            if inherit {
+                values.push(None);
+            }
+            values.extend(opt.values.iter().cloned().map(Some));
+            let now = cur
+                .value
+                .as_ref()
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+                .or_else(|| default.and_then(|d| d.as_str().map(str::to_owned)));
             if let Some(n) = &now {
-                if !values.contains(n) {
-                    values.push(n.clone());
+                if !values.iter().any(|v| v.as_deref() == Some(n.as_str())) {
+                    values.push(Some(n.clone()));
                 }
             }
-            if values.len() <= 4 {
+            let default_str = default.and_then(serde_json::Value::as_str);
+            let selected = values.iter().position(|v| *v == now).unwrap_or(0);
+            let unset_label = if opt.path.starts_with("output.") {
+                "Inherit"
+            } else {
+                "Not set"
+            };
+            if values.len() <= 4 && !inherit && !opt.path.starts_with("output.") {
                 let seg = gtk::Box::builder()
                     .valign(gtk::Align::Center)
                     .css_classes(["linked", "um-segmented"])
                     .build();
                 let mut first: Option<gtk::ToggleButton> = None;
-                for v in &values {
+                for (i, v) in values.iter().enumerate() {
+                    let Some(v) = v.clone() else { continue };
                     let b = gtk::ToggleButton::builder()
-                        .label(humanize(v))
-                        .active(now.as_deref() == Some(v.as_str()))
+                        .label(crate::choices::label(&opt.path, &v))
+                        .active(i == selected)
                         .build();
                     if let Some(f) = &first {
                         b.set_group(Some(f));
                     } else {
                         first = Some(b.clone());
                     }
-                    let (set, v) = (setter.clone(), v.clone());
+                    let set = setter.clone();
                     b.connect_toggled(move |b| {
                         if b.is_active() {
                             set(v.as_str().into());
@@ -326,20 +356,31 @@ pub fn build(ctx: &Ctx, opt: &SchemaOption) -> gtk::Widget {
                 }
                 row.add_suffix(&seg);
             } else {
-                let labels: Vec<String> = values.iter().map(|v| humanize(v)).collect();
-                let label_refs: Vec<&str> = labels.iter().map(String::as_str).collect();
-                let dd = gtk::DropDown::from_strings(&label_refs);
-                dd.set_valign(gtk::Align::Center);
-                if let Some(i) = now.and_then(|n| values.iter().position(|v| *v == n)) {
-                    dd.set_selected(i as u32);
-                }
-                let set = setter.clone();
-                dd.connect_selected_notify(move |d| {
-                    if let Some(v) = values.get(d.selected() as usize) {
-                        set(v.as_str().into());
+                let items: Vec<crate::choices::Choice> = values
+                    .iter()
+                    .map(|v| match v {
+                        Some(v) => crate::choices::Choice {
+                            label: crate::choices::label(&opt.path, v),
+                            is_default: Some(v.as_str()) == default_str,
+                        },
+                        None => crate::choices::Choice {
+                            label: unset_label.to_owned(),
+                            is_default: true,
+                        },
+                    })
+                    .collect();
+                let dd = crate::choices::dropdown(&items, selected, &row.title());
+                let (set, c, k, m) = (setter.clone(), ctx.clone(), key.clone(), marks.clone());
+                dd.connect_selected_notify(move |d| match values.get(d.selected() as usize) {
+                    Some(Some(v)) => set(v.as_str().into()),
+                    Some(None) => {
+                        c.apply(|s| s.unset(&k).map(|_| ()));
+                        m.update(&c, &k);
                     }
+                    None => {}
                 });
                 row.add_suffix(&dd);
+                row.set_activatable_widget(Some(&dd));
             }
         }
         ("color", _) => {
@@ -364,7 +405,7 @@ pub fn build(ctx: &Ctx, opt: &SchemaOption) -> gtk::Widget {
         }
         // Arrays and mixed types: edit the TOML value itself.
         _ => {
-            row.set_title(&format!("{} (TOML value)", humanize(&leaf)));
+            row.set_title(&format!("{} (TOML value)", title(&key)));
             let text = cur
                 .value
                 .as_ref()
@@ -390,7 +431,7 @@ pub fn build(ctx: &Ctx, opt: &SchemaOption) -> gtk::Widget {
 
 /// An entry that applies on Enter or when it loses focus. A failed apply
 /// marks it with the `error` class.
-fn text_entry(text: &str, apply: impl Fn(&str) -> Result<(), ()> + 'static) -> gtk::Entry {
+pub(crate) fn text_entry(text: &str, apply: impl Fn(&str) -> Result<(), ()> + 'static) -> gtk::Entry {
     let entry = gtk::Entry::builder()
         .text(text)
         .width_chars(22)
@@ -422,7 +463,7 @@ fn text_entry(text: &str, apply: impl Fn(&str) -> Result<(), ()> + 'static) -> g
 
 /// `[ − | 3 px | + ]`; the middle can be typed into.
 #[allow(clippy::too_many_arguments)]
-fn stepper(
+pub(crate) fn stepper(
     min: f64,
     max: f64,
     step: f64,
