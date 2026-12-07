@@ -32,6 +32,9 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.3.1" date="2026-12-07">
+      <description><p>Fixes the Resolution and Refresh rate rows appearing twice on each monitor, and a rare case where a new backup could be numbered before an older one.</p></description>
+    </release>
     <release version="0.3.0" date="2026-12-07">
       <description><p>Pick each monitor's resolution and refresh rate from menus on the Displays page.</p></description>
     </release>
