@@ -32,6 +32,9 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.3.0" date="2026-12-07">
+      <description><p>Pick each monitor's resolution and refresh rate from menus on the Displays page.</p></description>
+    </release>
     <release version="0.2.0" date="2026-12-05">
       <description><p>Now called Umbriel Settings. A clearer layout and new icons, grouped keyboard shortcuts with keycaps, forms for window and layer rules, drag-to-arrange displays, and markers for unsaved changes.</p></description>
     </release>
