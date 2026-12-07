@@ -5,6 +5,6 @@ here="$(dirname "$0")"
 case "$1 $2" in
   "config schema") cat "$here/schema-sample.json" ;;
   "config validate") echo '{"valid":true,"path":null,"diagnostics":[]}' ;;
-  "outputs --json") echo '[{"name":"DP-1","make":"Dell","model":"U2723QE"},{"name":"eDP-1","make":"BOE","model":"0x0BCA"}]' ;;
+  "outputs --json") cat "$here/outputs-sample.json" ;;
   *) echo "fake-umbriel: unsupported: $*" >&2; exit 2 ;;
 esac

@@ -83,7 +83,7 @@ pub fn is_overridden(ctx: &Ctx, opt: &SchemaOption) -> bool {
 /// button keep their space while hidden, so a row never changes height or
 /// shifts its control when they appear.
 #[derive(Clone)]
-struct Marks {
+pub struct Marks {
     row: adw::ActionRow,
     slot: gtk::Box,
     badge: gtk::Label,
@@ -91,7 +91,7 @@ struct Marks {
 }
 
 impl Marks {
-    fn update(&self, ctx: &Ctx, key: &KeyPath) {
+    pub fn update(&self, ctx: &Ctx, key: &KeyPath) {
         let on = current(ctx, key).user_set;
         for w in [self.badge.upcast_ref::<gtk::Widget>(), self.reset.upcast_ref()] {
             w.set_opacity(if on { 1.0 } else { 0.0 });
@@ -120,6 +120,47 @@ fn placeholder(path: &str, default: Option<&serde_json::Value>) -> String {
         Some(d) if !d.is_empty() => format!("Default: {d}"),
         _ => "Not set".to_owned(),
     }
+}
+
+/// A row for `key` with the "Override" badge and "Reset" button. Call
+/// `update` on the returned marks after changing the value.
+pub fn marked_row(ctx: &Ctx, key: &KeyPath, title: &str, subtitle: &str) -> (adw::ActionRow, Marks) {
+    let row = adw::ActionRow::builder().title(title).build();
+    if !subtitle.is_empty() {
+        row.set_subtitle(subtitle);
+    }
+    let slot = gtk::Box::builder()
+        .spacing(4)
+        .valign(gtk::Align::Center)
+        .css_classes(["um-mark-slot"])
+        .build();
+    let marks = Marks {
+        row: row.clone(),
+        slot: slot.clone(),
+        badge: gtk::Label::builder()
+            .label("Override")
+            .valign(gtk::Align::Center)
+            .css_classes(["um-badge"])
+            .tooltip_text("Set in your config")
+            .build(),
+        reset: gtk::Button::builder()
+            .label("Reset")
+            .valign(gtk::Align::Center)
+            .css_classes(["flat", "um-reset"])
+            .tooltip_text("Remove from your config and go back to the default")
+            .build(),
+    };
+    slot.append(&marks.badge);
+    slot.append(&marks.reset);
+    row.add_suffix(&slot);
+    marks.update(ctx, key);
+    {
+        let (c, k) = (ctx.clone(), key.clone());
+        marks
+            .reset
+            .connect_clicked(move |_| c.apply_and_refresh(|s| s.unset(&k).map(|_| ())));
+    }
+    (row, marks)
 }
 
 /// Unit shown after a number, guessed from the key name.
@@ -169,7 +210,6 @@ pub fn build(ctx: &Ctx, opt: &SchemaOption) -> gtk::Widget {
     let leaf = key.segments().last().map_or("", String::as_str).to_owned();
     let default = opt.default.as_ref();
 
-    let row = adw::ActionRow::builder().title(humanize(&leaf)).build();
     let mut subtitle = crate::descriptions::get(&opt.path).unwrap_or("").to_owned();
     if cur.from_noctalia {
         if !subtitle.is_empty() {
@@ -177,41 +217,7 @@ pub fn build(ctx: &Ctx, opt: &SchemaOption) -> gtk::Widget {
         }
         subtitle.push_str("Set by Noctalia; change it to override");
     }
-    if !subtitle.is_empty() {
-        row.set_subtitle(&subtitle);
-    }
-
-    let slot = gtk::Box::builder()
-        .spacing(4)
-        .valign(gtk::Align::Center)
-        .css_classes(["um-mark-slot"])
-        .build();
-    let marks = Marks {
-        row: row.clone(),
-        slot: slot.clone(),
-        badge: gtk::Label::builder()
-            .label("Override")
-            .valign(gtk::Align::Center)
-            .css_classes(["um-badge"])
-            .tooltip_text("Set in your config")
-            .build(),
-        reset: gtk::Button::builder()
-            .label("Reset")
-            .valign(gtk::Align::Center)
-            .css_classes(["flat", "um-reset"])
-            .tooltip_text("Remove from your config and go back to the default")
-            .build(),
-    };
-    slot.append(&marks.badge);
-    slot.append(&marks.reset);
-    row.add_suffix(&slot);
-    marks.update(ctx, &key);
-    {
-        let (c, k) = (ctx.clone(), key.clone());
-        marks
-            .reset
-            .connect_clicked(move |_| c.apply_and_refresh(|s| s.unset(&k).map(|_| ())));
-    }
+    let (row, marks) = marked_row(ctx, &key, &humanize(&leaf), &subtitle);
     // Set a value and update the badge.
     let setter = {
         let (c, k, m) = (ctx.clone(), key.clone(), marks.clone());

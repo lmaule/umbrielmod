@@ -1,0 +1,28 @@
+[
+  {
+    "name": "DP-1",
+    "make": "Dell",
+    "model": "U2723QE",
+    "modes": [
+      {"width": 3840, "height": 2160, "refresh_mhz": 60000, "preferred": true, "current": true},
+      {"width": 3840, "height": 2160, "refresh_mhz": 59940, "preferred": false, "current": false},
+      {"width": 3840, "height": 2160, "refresh_mhz": 30000, "preferred": false, "current": false},
+      {"width": 2560, "height": 1440, "refresh_mhz": 59951, "preferred": false, "current": false},
+      {"width": 1920, "height": 1080, "refresh_mhz": 60000, "preferred": false, "current": false},
+      {"width": 1920, "height": 1080, "refresh_mhz": 59940, "preferred": false, "current": false},
+      {"width": 1920, "height": 1080, "refresh_mhz": 50000, "preferred": false, "current": false},
+      {"width": 1280, "height": 720, "refresh_mhz": 60000, "preferred": false, "current": false}
+    ]
+  },
+  {
+    "name": "eDP-1",
+    "make": "BOE",
+    "model": "0x0BCA",
+    "modes": [
+      {"width": 2560, "height": 1600, "refresh_mhz": 165000, "preferred": true, "current": true},
+      {"width": 2560, "height": 1600, "refresh_mhz": 60000, "preferred": false, "current": false},
+      {"width": 1920, "height": 1200, "refresh_mhz": 165000, "preferred": false, "current": false},
+      {"width": 1920, "height": 1200, "refresh_mhz": 60000, "preferred": false, "current": false}
+    ]
+  }
+]

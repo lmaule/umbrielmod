@@ -2,6 +2,7 @@ mod actions;
 mod card;
 mod descriptions;
 mod keybinds;
+mod modes;
 mod pages;
 mod prefs;
 mod rows;
