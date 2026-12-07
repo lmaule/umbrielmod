@@ -9,6 +9,7 @@ use adw::prelude::*;
 use umbriel_config::toml_edit::{Array, Item, Value};
 use umbriel_config::{KeyPath, SchemaOption};
 
+use crate::modes::{self, Mode, Setting};
 use crate::rows::{self, Ctx};
 
 struct Monitor {
@@ -17,6 +18,8 @@ struct Monitor {
     connected: bool,
     /// Pixel size reported by Umbriel, if any.
     size: Option<(f64, f64)>,
+    /// Modes the monitor advertises.
+    modes: Vec<Mode>,
 }
 
 fn quote(name: &str) -> String {
@@ -29,10 +32,15 @@ fn monitors(ctx: &Ctx) -> (Vec<Monitor>, Option<String>) {
     let mut error = None;
     match st.cli.outputs() {
         Ok(json) => {
+            // A bare list, or wrapped as the IPC reply is.
             let list = json
                 .as_array()
                 .cloned()
-                .or_else(|| json.get("outputs").and_then(|o| o.as_array().cloned()))
+                .or_else(|| {
+                    ["outputs", "ok"]
+                        .iter()
+                        .find_map(|k| json.get(k).and_then(|o| o.as_array().cloned()))
+                })
                 .unwrap_or_default();
             for o in list {
                 let Some(name) = o.get("name").and_then(|n| n.as_str()) else {
@@ -45,14 +53,22 @@ fn monitors(ctx: &Ctx) -> (Vec<Monitor>, Option<String>) {
                 };
                 let num = |v: Option<&serde_json::Value>| v.and_then(serde_json::Value::as_f64);
                 let mode = o.get("current_mode").or_else(|| o.get("mode"));
+                let modes = modes::parse(&o);
                 let size = num(o.get("width"))
                     .zip(num(o.get("height")))
-                    .or_else(|| mode.and_then(|m| num(m.get("width")).zip(num(m.get("height")))));
+                    .or_else(|| mode.and_then(|m| num(m.get("width")).zip(num(m.get("height")))))
+                    .or_else(|| {
+                        modes
+                            .iter()
+                            .find(|m| m.current)
+                            .map(|m| (f64::from(m.width), f64::from(m.height)))
+                    });
                 out.push(Monitor {
                     name: name.to_owned(),
                     description,
                     connected: true,
                     size,
+                    modes,
                 });
             }
         }
@@ -68,6 +84,7 @@ fn monitors(ctx: &Ctx) -> (Vec<Monitor>, Option<String>) {
                         description: String::new(),
                         connected: false,
                         size: None,
+                        modes: Vec::new(),
                     });
                 }
             }
@@ -124,6 +141,12 @@ pub fn build(ctx: &Ctx, page: &crate::card::Page) {
         for o in &options {
             let mut o = o.clone();
             o.path = o.path.replacen("<name>", &quote(&m.name), 1);
+            if o.path.ends_with(".mode") && !m.modes.is_empty() {
+                for row in mode_rows(ctx, &m.name, &m.modes, &o) {
+                    g.add(&row);
+                }
+                continue;
+            }
             g.add(&rows::build(ctx, &o));
         }
         if options.is_empty() {
@@ -155,6 +178,177 @@ pub fn build(ctx: &Ctx, page: &crate::card::Page) {
     });
     g.add(&add);
     page.add(&g);
+}
+
+/// One entry of the refresh rate menu.
+#[derive(Clone, Debug, PartialEq)]
+enum Rate {
+    /// No rate in the config: Umbriel picks one for the resolution.
+    Auto,
+    Mhz(u32),
+}
+
+/// Resolution and refresh rate menus for `output.<name>.mode`, filled from
+/// the modes the monitor advertises. The refresh menu lists only the rates
+/// of the chosen resolution.
+fn mode_rows(ctx: &Ctx, name: &str, list: &[Mode], opt: &SchemaOption) -> Vec<gtk::Widget> {
+    let key = KeyPath::from_segments(["output", name, "mode"]);
+    let value = ctx
+        .state
+        .borrow()
+        .set
+        .get(&key)
+        .and_then(|(i, _)| i.as_value().and_then(|v| v.as_str().map(str::to_owned)))
+        .or_else(|| opt.default.as_ref().and_then(|d| d.as_str().map(str::to_owned)))
+        .unwrap_or_else(|| "preferred".to_owned());
+    let setting = modes::parse_setting(&value);
+    let resolutions = modes::resolutions(list);
+    let preferred_res = list.iter().find(|m| m.preferred).map(|m| (m.width, m.height));
+
+    // Resolution menu: the keywords, then every resolution, then the
+    // current value if it is neither.
+    let mut res_labels: Vec<String> = Vec::new();
+    let mut res_values: Vec<Option<Setting>> = Vec::new();
+    for (k, label) in modes::KEYWORDS {
+        let label = match modes::resolve_keyword(list, k) {
+            Some(m) => format!(
+                "{label} ({} at {})",
+                modes::res_label((m.width, m.height)),
+                modes::hz_label(m.refresh_mhz)
+            ),
+            None => (*label).to_owned(),
+        };
+        res_labels.push(label);
+        res_values.push(Some(Setting::Keyword((*k).to_owned())));
+    }
+    for r in &resolutions {
+        let mut label = modes::res_label(*r);
+        if Some(*r) == preferred_res {
+            label.push_str("  (native)");
+        }
+        res_labels.push(label);
+        res_values.push(Some(Setting::Exact { res: *r, hz: None }));
+    }
+    let selected = match &setting {
+        Setting::Keyword(k) => res_values
+            .iter()
+            .position(|v| matches!(v, Some(Setting::Keyword(x)) if x == k)),
+        Setting::Exact { res, .. } => res_values
+            .iter()
+            .position(|v| matches!(v, Some(Setting::Exact { res: x, .. }) if x == res)),
+        Setting::Other(_) => None,
+    };
+    let selected = selected.unwrap_or_else(|| {
+        res_labels.push(format!("{value} (not offered by this display)"));
+        res_values.push(None);
+        res_values.len() - 1
+    });
+
+    // Refresh menu for the chosen resolution.
+    let (rate_labels, rate_values, rate_selected): (Vec<String>, Vec<Rate>, usize) = match &setting {
+        Setting::Exact { res, hz } if resolutions.contains(res) => {
+            let rates = modes::rates(list, *res);
+            let mut labels = vec!["Automatic".to_owned()];
+            let mut values = vec![Rate::Auto];
+            for r in &rates {
+                labels.push(modes::hz_label(*r));
+                values.push(Rate::Mhz(*r));
+            }
+            let sel = match hz {
+                None => 0,
+                Some(hz) => match modes::closest_rate(&rates, *hz) {
+                    Some(r) => values.iter().position(|v| *v == Rate::Mhz(r)).unwrap_or(0),
+                    None => {
+                        labels.push(format!("{hz} Hz (not offered)"));
+                        values.push(Rate::Auto);
+                        values.len() - 1
+                    }
+                },
+            };
+            (labels, values, sel)
+        }
+        Setting::Keyword(k) => {
+            let label = modes::resolve_keyword(list, k)
+                .map_or_else(|| "Automatic".to_owned(), |m| modes::hz_label(m.refresh_mhz));
+            (vec![label], vec![Rate::Auto], 0)
+        }
+        _ => (vec!["Automatic".to_owned()], vec![Rate::Auto], 0),
+    };
+    let rate_fixed = rate_values.len() <= 1;
+
+    let (res_row, marks) = rows::marked_row(
+        ctx,
+        &key,
+        "Resolution",
+        crate::descriptions::get("output.<name>.mode").unwrap_or("Size of the picture in pixels"),
+    );
+    let refs: Vec<&str> = res_labels.iter().map(String::as_str).collect();
+    let res_dd = gtk::DropDown::from_strings(&refs);
+    res_dd.set_valign(gtk::Align::Center);
+    res_dd.set_selected(selected as u32);
+    res_dd.update_property(&[gtk::accessible::Property::Label(&format!("Resolution of {name}"))]);
+    res_row.add_suffix(&res_dd);
+    res_row.set_activatable_widget(Some(&res_dd));
+
+    let rate_row = adw::ActionRow::builder()
+        .title("Refresh rate")
+        .subtitle(if rate_fixed && !matches!(setting, Setting::Exact { .. }) {
+            "Picked with the resolution. Choose a resolution to set a rate."
+        } else {
+            "How many times a second the picture updates"
+        })
+        .build();
+    let refs: Vec<&str> = rate_labels.iter().map(String::as_str).collect();
+    let rate_dd = gtk::DropDown::from_strings(&refs);
+    rate_dd.set_valign(gtk::Align::Center);
+    rate_dd.set_selected(rate_selected as u32);
+    rate_dd.set_sensitive(!rate_fixed);
+    rate_dd.update_property(&[gtk::accessible::Property::Label(&format!(
+        "Refresh rate of {name}"
+    ))]);
+    rate_row.add_suffix(&rate_dd);
+    rate_row.set_activatable_widget(Some(&rate_dd));
+
+    let current_rate = match &rate_values[rate_selected] {
+        Rate::Mhz(r) => Some(*r),
+        Rate::Auto => None,
+    };
+    {
+        let (ctx, key, list, marks) = (ctx.clone(), key.clone(), list.to_vec(), marks.clone());
+        res_dd.connect_selected_notify(move |d| {
+            let new = match res_values.get(d.selected() as usize) {
+                Some(Some(Setting::Keyword(k))) => k.clone(),
+                Some(Some(Setting::Exact { res, .. })) => {
+                    // Keep the rate if the new resolution has it, otherwise
+                    // take the fastest one.
+                    let rates = modes::rates(&list, *res);
+                    let rate = current_rate
+                        .filter(|r| rates.contains(r))
+                        .or_else(|| rates.first().copied());
+                    modes::value(&list, *res, rate)
+                }
+                _ => return,
+            };
+            let k = key.clone();
+            ctx.apply_and_refresh(move |s| s.set(&k, new).map(|_| ()));
+            marks.update(&ctx, &key);
+        });
+    }
+    if let Setting::Exact { res, .. } = setting {
+        let (ctx, key, list) = (ctx.clone(), key.clone(), list.to_vec());
+        rate_dd.connect_selected_notify(move |d| {
+            let rate = match rate_values.get(d.selected() as usize) {
+                Some(Rate::Mhz(r)) => Some(*r),
+                Some(Rate::Auto) => None,
+                None => return,
+            };
+            let new = modes::value(&list, res, rate);
+            let k = key.clone();
+            ctx.apply_and_refresh(move |s| s.set(&k, new).map(|_| ()));
+            marks.update(&ctx, &key);
+        });
+    }
+    vec![res_row.upcast(), rate_row.upcast()]
 }
 
 /// A monitor's place in the layout, in logical pixels.
@@ -236,7 +430,14 @@ fn places(ctx: &Ctx, list: &[Monitor]) -> Vec<Place> {
         let scale = get(&m.name, "scale")
             .and_then(|v| v.as_float().or_else(|| v.as_integer().map(|i| i as f64)))
             .unwrap_or(1.0);
-        let mode = get(&m.name, "mode").and_then(|v| v.as_str().map(str::to_owned));
+        // A keyword such as `highest_resolution` stands for one of the
+        // advertised modes.
+        let mode = get(&m.name, "mode")
+            .and_then(|v| v.as_str().map(str::to_owned))
+            .map(|v| match modes::resolve_keyword(&m.modes, v.trim()) {
+                Some(r) => format!("{}x{}", r.width, r.height),
+                None => v,
+            });
         let transform = get(&m.name, "transform")
             .and_then(|v| v.as_str().map(str::to_owned))
             .unwrap_or_default();
