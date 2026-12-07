@@ -139,9 +139,10 @@ pub fn build(ctx: &Ctx, page: &crate::card::Page) {
             .description(desc)
             .build();
         for o in &options {
+            let is_mode = is_mode_option(&o.path);
             let mut o = o.clone();
             o.path = o.path.replacen("<name>", &quote(&m.name), 1);
-            if o.path.ends_with(".mode") && !m.modes.is_empty() {
+            if is_mode && !m.modes.is_empty() {
                 for row in mode_rows(ctx, &m.name, &m.modes, &o) {
                     g.add(&row);
                 }
@@ -178,6 +179,12 @@ pub fn build(ctx: &Ctx, page: &crate::card::Page) {
     });
     g.add(&add);
     page.add(&g);
+}
+
+/// Whether a schema path is the display mode itself, and not a nested
+/// setting that also ends in `mode`.
+fn is_mode_option(path: &str) -> bool {
+    path == "output.<name>.mode"
 }
 
 /// One entry of the refresh rate menu.
@@ -594,6 +601,13 @@ mod tests {
             w: 100.0,
             h: 50.0,
         }
+    }
+
+    #[test]
+    fn only_the_display_mode_gets_the_mode_menus() {
+        assert!(is_mode_option("output.<name>.mode"));
+        assert!(!is_mode_option("output.<name>.hdr.mode"));
+        assert!(!is_mode_option("output.<name>.layout.mode"));
     }
 
     #[test]
