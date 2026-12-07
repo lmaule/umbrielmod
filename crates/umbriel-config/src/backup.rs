@@ -136,16 +136,36 @@ impl BackupStore {
         Ok(())
     }
 
+    /// A new id that sorts after every existing backup. Saves within the
+    /// same millisecond get a numbered suffix past the highest one still
+    /// present, so an id freed by pruning is never reused out of order.
     fn fresh_id(&self) -> String {
         let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
         let base = timestamp(now.as_secs(), now.subsec_millis());
-        let mut id = base.clone();
-        let mut n = 1;
-        while self.root.join(&id).exists() {
-            id = format!("{base}-{n}");
-            n += 1;
+        let taken: Vec<String> = fs::read_dir(&self.root)
+            .map(|entries| {
+                entries
+                    .flatten()
+                    .filter_map(|e| e.file_name().into_string().ok())
+                    .filter(|name| name.starts_with(&base))
+                    .collect()
+            })
+            .unwrap_or_default();
+        if taken.is_empty() {
+            return base;
         }
-        id
+        let next = taken
+            .iter()
+            .map(|name| {
+                name[base.len()..]
+                    .strip_prefix('-')
+                    .and_then(|n| n.parse::<u32>().ok())
+                    .unwrap_or(0)
+            })
+            .max()
+            .unwrap_or(0)
+            + 1;
+        format!("{base}-{next:03}")
     }
 }
 
