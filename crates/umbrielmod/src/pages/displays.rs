@@ -2,7 +2,7 @@
 //! group per monitor, connected or configured, with every
 //! `output.<name>.*` setting from the schema.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use adw::prelude::*;
@@ -509,7 +509,8 @@ fn arrangement(ctx: &Ctx, list: &[Monitor]) -> Option<gtk::Widget> {
         .overflow(gtk::Overflow::Hidden)
         .build();
     let state = Rc::new(RefCell::new(start.clone()));
-    for (i, p) in start.iter().enumerate() {
+    let mut tiles: Vec<gtk::Box> = Vec::new();
+    for p in start.iter() {
         let tile = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
             .valign(gtk::Align::Center)
@@ -541,52 +542,77 @@ fn arrangement(ctx: &Ctx, list: &[Monitor]) -> Option<gtk::Widget> {
         tile.append(&inner);
         fixed.put(&tile, ox + p.x * scale, oy + p.y * scale);
 
-        let drag = gtk::GestureDrag::new();
-        let origin = Rc::new(std::cell::Cell::new((p.x, p.y)));
-        {
-            let (state, origin, tile) = (state.clone(), origin.clone(), tile.clone());
-            drag.connect_drag_begin(move |_, _, _| {
-                let p = &state.borrow()[i];
-                origin.set((p.x, p.y));
-                tile.add_css_class("um-dragging");
-            });
-        }
-        {
-            let (state, origin, fixed, tile) = (state.clone(), origin.clone(), fixed.clone(), tile.clone());
-            drag.connect_drag_update(move |_, dx, dy| {
-                let mut all = state.borrow_mut();
-                let (x0, y0) = origin.get();
-                let mut p = all[i].clone();
-                p.x = x0 + dx / scale;
-                p.y = y0 + dy / scale;
-                let others: Vec<Place> = all
-                    .iter()
-                    .enumerate()
-                    .filter(|(j, _)| *j != i)
-                    .map(|(_, o)| o.clone())
-                    .collect();
-                snap(&mut p, &others, 12.0 / scale);
-                fixed.move_(&tile, ox + p.x * scale, oy + p.y * scale);
-                all[i] = p;
-            });
-        }
-        {
-            let (state, tile, ctx) = (state.clone(), tile.clone(), ctx.clone());
-            drag.connect_drag_end(move |_, _, _| {
-                tile.remove_css_class("um-dragging");
-                let p = state.borrow()[i].clone();
-                if (p.x, p.y) == origin.get() {
-                    return;
-                }
-                let key = KeyPath::from_segments(["output", p.name.as_str(), "position"]);
-                let mut a = Array::new();
-                a.push(p.x.round() as i64);
-                a.push(p.y.round() as i64);
-                ctx.apply_and_refresh(move |s| s.set(&key, Value::Array(a)).map(|_| ()));
-            });
-        }
-        tile.add_controller(drag);
+        tiles.push(tile);
     }
+    let tiles = Rc::new(tiles);
+
+    // One drag gesture on the area, not on each tile. A gesture on the tile
+    // reports offsets relative to the tile, and the tile moves under the
+    // pointer while dragging, so every update fed back into the next one and
+    // the tile jumped back and forth (flickered). The area never moves, so
+    // its offsets stay steady.
+    let drag = gtk::GestureDrag::new();
+    let active: Rc<Cell<Option<(usize, f64, f64)>>> = Rc::new(Cell::new(None));
+    {
+        let (state, active, tiles) = (state.clone(), active.clone(), tiles.clone());
+        drag.connect_drag_begin(move |g, sx, sy| {
+            let all = state.borrow();
+            // Topmost tile under the pointer (later tiles draw on top).
+            let hit = all.iter().enumerate().rev().find(|(_, p)| {
+                let (x, y) = (ox + p.x * scale, oy + p.y * scale);
+                sx >= x && sx < x + p.w * scale && sy >= y && sy < y + p.h * scale
+            });
+            match hit {
+                Some((i, p)) => {
+                    active.set(Some((i, p.x, p.y)));
+                    tiles[i].add_css_class("um-dragging");
+                    g.set_state(gtk::EventSequenceState::Claimed);
+                }
+                None => {
+                    active.set(None);
+                    g.set_state(gtk::EventSequenceState::Denied);
+                }
+            }
+        });
+    }
+    {
+        let (state, active, fixed, tiles) = (state.clone(), active.clone(), fixed.clone(), tiles.clone());
+        drag.connect_drag_update(move |_, dx, dy| {
+            let Some((i, x0, y0)) = active.get() else { return };
+            let mut all = state.borrow_mut();
+            let mut p = all[i].clone();
+            p.x = x0 + dx / scale;
+            p.y = y0 + dy / scale;
+            let others: Vec<Place> = all
+                .iter()
+                .enumerate()
+                .filter(|(j, _)| *j != i)
+                .map(|(_, o)| o.clone())
+                .collect();
+            snap(&mut p, &others, 12.0 / scale);
+            if (p.x, p.y) != (all[i].x, all[i].y) {
+                fixed.move_(&tiles[i], ox + p.x * scale, oy + p.y * scale);
+            }
+            all[i] = p;
+        });
+    }
+    {
+        let (state, active, tiles, ctx) = (state.clone(), active.clone(), tiles.clone(), ctx.clone());
+        drag.connect_drag_end(move |_, _, _| {
+            let Some((i, x0, y0)) = active.take() else { return };
+            tiles[i].remove_css_class("um-dragging");
+            let p = state.borrow()[i].clone();
+            if (p.x.round(), p.y.round()) == (x0.round(), y0.round()) {
+                return;
+            }
+            let key = KeyPath::from_segments(["output", p.name.as_str(), "position"]);
+            let mut a = Array::new();
+            a.push(p.x.round() as i64);
+            a.push(p.y.round() as i64);
+            ctx.apply_and_refresh(move |s| s.set(&key, Value::Array(a)).map(|_| ()));
+        });
+    }
+    fixed.add_controller(drag);
     let frame = gtk::Box::builder()
         .css_classes(["um-arrange"])
         .height_request(AREA_H as i32)
