@@ -121,10 +121,6 @@ pub const SECTIONS: &[Section] = &[
     },
 ];
 
-/// Pages that start a new group in the sidebar, which shows a small gap
-/// above them: look, windows, devices, then behaviour.
-pub const GROUP_STARTS: &[&str] = &["appearance", "layout", "displays", "keybinds", "advanced"];
-
 /// Keys that have their own editor on another page.
 const HAND_BUILT: &[&str] = &["general.autostart"];
 

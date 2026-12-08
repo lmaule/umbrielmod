@@ -87,6 +87,7 @@ pub struct Marks {
     row: adw::ActionRow,
     slot: gtk::Box,
     badge: gtk::Label,
+    unsaved: gtk::Label,
     reset: gtk::Button,
 }
 
@@ -98,13 +99,18 @@ impl Marks {
             w.set_can_target(on);
             w.set_can_focus(on);
         }
-        self.slot.update_state(&[gtk::accessible::State::Hidden(!on)]);
-        if ctx.state.borrow().is_unsaved(key) {
+
+        // Unsaved shows in words as well as the accent bar, so it doesn't
+        // rely on colour alone; it replaces the Override badge meanwhile.
+        let unsaved = ctx.state.borrow().is_unsaved(key);
+        self.slot
+            .update_state(&[gtk::accessible::State::Hidden(!on && !unsaved)]);
+        self.unsaved.set_visible(unsaved);
+        self.badge.set_visible(!unsaved);
+        if unsaved {
             self.row.add_css_class("um-changed");
-            self.row.set_tooltip_text(Some("Changed, not saved yet"));
         } else {
             self.row.remove_css_class("um-changed");
-            self.row.set_tooltip_text(None);
         }
     }
 }
@@ -143,14 +149,27 @@ pub fn marked_row(ctx: &Ctx, key: &KeyPath, title: &str, subtitle: &str) -> (adw
             .css_classes(["um-badge"])
             .tooltip_text("Set in your config")
             .build(),
+        unsaved: gtk::Label::builder()
+            .label("Unsaved")
+            .valign(gtk::Align::Center)
+            .css_classes(["um-badge", "um-badge-unsaved"])
+            .tooltip_text("Changed, not saved yet")
+            .visible(false)
+            .build(),
         reset: gtk::Button::builder()
-            .label("Reset")
+            .icon_name("um-arrow-back-up-symbolic")
             .valign(gtk::Align::Center)
             .css_classes(["flat", "um-reset"])
-            .tooltip_text("Remove from your config and go back to the default")
+            .tooltip_text("Reset to default: remove from your config")
             .build(),
     };
+    marks
+        .reset
+        .update_property(&[gtk::accessible::Property::Label(&format!(
+            "Reset {title} to default"
+        ))]);
     slot.append(&marks.badge);
+    slot.append(&marks.unsaved);
     slot.append(&marks.reset);
     row.add_suffix(&slot);
     marks.update(ctx, key);

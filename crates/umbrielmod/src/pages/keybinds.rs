@@ -306,17 +306,17 @@ pub fn build(ctx: &Ctx, page: &crate::card::Page) {
                     .is_some_and(|h| h.contains(q.trim()))
         });
     }
+    // While searching, every category shows under its title, not as tabs.
+    let page = page.clone();
     search.connect_search_changed(move |s| {
         let q = s.text().to_lowercase();
         let q = q.trim();
+        page.set_show_all(!q.is_empty());
         for (list, card, hay) in sections.iter() {
             list.invalidate_filter();
             let any = q.is_empty() || hay.iter().any(|h| h.contains(q));
             if let Some(card) = card {
-                card.widget().set_visible(any);
-                if any && !q.is_empty() {
-                    card.set_open(true);
-                }
+                card.set_matches(any);
             }
         }
     });

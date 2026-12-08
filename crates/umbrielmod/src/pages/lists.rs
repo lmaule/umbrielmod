@@ -129,6 +129,7 @@ pub fn build(ctx: &Ctx, page: &crate::card::Page, kind: &'static Kind) {
                 .label(example(kind))
                 .xalign(0.0)
                 .selectable(true)
+                .focusable(false)
                 .css_classes(["um-empty-example"])
                 .build(),
         );
