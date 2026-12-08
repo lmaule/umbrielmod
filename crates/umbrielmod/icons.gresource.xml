@@ -13,6 +13,7 @@
     <file preprocess="xml-stripblanks" alias="um-eye-symbolic.svg">../../data/icons/symbolic/um-eye-symbolic.svg</file>
     <file preprocess="xml-stripblanks" alias="um-folder-open-symbolic.svg">../../data/icons/symbolic/um-folder-open-symbolic.svg</file>
     <file preprocess="xml-stripblanks" alias="um-help-circle-symbolic.svg">../../data/icons/symbolic/um-help-circle-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="um-search-symbolic.svg">../../data/icons/symbolic/um-search-symbolic.svg</file>
     <file preprocess="xml-stripblanks" alias="um-keyboard-symbolic.svg">../../data/icons/symbolic/um-keyboard-symbolic.svg</file>
     <file preprocess="xml-stripblanks" alias="um-layout-columns-symbolic.svg">../../data/icons/symbolic/um-layout-columns-symbolic.svg</file>
     <file preprocess="xml-stripblanks" alias="um-layout-grid-symbolic.svg">../../data/icons/symbolic/um-layout-grid-symbolic.svg</file>

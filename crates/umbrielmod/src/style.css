@@ -1,57 +1,49 @@
 /* Noctalia settings look. Colours come from libadwaita's named colours,
  * which Noctalia's GTK theme overrides when "Follow Noctalia colours" is on
- * (theme.rs also sets the matching CSS variables for libadwaita 1.6+). */
+ * (theme.rs also sets the matching CSS variables for libadwaita 1.6+).
+ *
+ * Spacing uses a 4px scale: 4, 8, 12, 16, 24, 32.
+ * Type uses four sizes: 12 (captions), 14 (body), 16 (section titles),
+ * 20 (page titles). Weights: 400 body, 600 labels, 700 titles.
+ * Borders of things you can operate use alpha(currentColor, 0.55), which
+ * keeps them above 3:1 against the background on dark and light palettes
+ * (WCAG 1.4.11). Decorative borders and dividers stay quieter. */
 
 window.um-window { font-size: 14px; }
 
-/* Header */
-.um-header { min-height: 52px; padding: 0 6px; box-shadow: none; background: none; }
-.um-app-title { font-weight: 700; font-size: 17px; margin-left: 4px; }
-.um-unsaved { color: @warning_color; font-size: 13px; margin-right: 6px; }
+/* Header bars */
+.um-header { min-height: 52px; padding: 0 8px; box-shadow: none; background: none; }
+.um-app-title { font-weight: 700; font-size: 16px; margin-left: 8px; }
+.um-page-title { font-weight: 700; font-size: 20px; margin-left: 16px; }
 .um-header windowcontrols > button,
 .um-header button.um-hbtn,
 .um-header menubutton.um-hbtn > button {
-  min-width: 28px; min-height: 28px;
+  min-width: 32px; min-height: 32px;
   border-radius: 6px;
-  border: 1px solid alpha(currentColor, 0.18);
+  padding: 0;
 }
 .um-header windowcontrols > button > image { background: none; box-shadow: none; }
-.um-header button.um-hbtn, .um-header menubutton.um-hbtn > button { background: none; padding: 0; }
 .um-header button.um-hbtn:hover, .um-header menubutton.um-hbtn > button:hover { background: alpha(currentColor, 0.08); }
-.um-header button.suggested-action { min-height: 28px; border-radius: 6px; padding: 0 14px; }
-.um-header button.suggested-action:disabled { opacity: 0.45; }
-
-/* Search and filters */
-.um-toolbar { padding: 0 16px 12px 16px; }
-.um-toolbar label { font-size: 14px; }
-.um-toolbar button.um-reset-page { font-weight: 600; }
-.um-toolbar button.um-reset-page:disabled { opacity: 0.4; }
-.um-toolbar entry.search {
-  min-height: 36px;
-  border-radius: 6px;
-  border: 1px solid alpha(currentColor, 0.18);
-  background: alpha(currentColor, 0.03);
-  box-shadow: none;
-}
-
-/* Switches: lavender track with a dark knob, like Noctalia */
-switch { background: alpha(currentColor, 0.18); }
-switch:checked { background: @accent_bg_color; }
-switch > slider, switch:checked > slider {
-  background: @accent_fg_color;
-  box-shadow: none;
-}
+.um-header button.um-reset-page { font-weight: 600; padding: 0 12px; min-height: 32px; }
+.um-header button.um-reset-page:disabled { opacity: 0.5; }
 
 /* Sidebar */
-.um-sidebar { border-right: 1px solid alpha(currentColor, 0.1); }
-.um-nav { background: none; padding: 4px 12px 6px 18px; }
+.um-sidebar-pane { background: alpha(currentColor, 0.025); border-right: 1px solid alpha(currentColor, 0.1); }
+.um-search-box { padding: 4px 12px 12px 12px; }
+entry.um-search, .um-search-box entry.search {
+  min-height: 36px;
+  border-radius: 6px;
+  border: 1px solid alpha(currentColor, 0.55);
+  background: none;
+  box-shadow: none;
+}
+.um-nav { background: none; padding: 0 12px 8px 12px; }
 .um-nav > row {
   border-radius: 6px;
-  padding: 6px 10px;
+  padding: 8px 12px;
   margin: 1px 0;
-  min-height: 22px;
+  min-height: 18px;
   font-weight: 600;
-  font-size: 14px;
 }
 .um-nav > row image { -gtk-icon-size: 16px; }
 .um-nav > row:selected,
@@ -60,142 +52,160 @@ switch > slider, switch:checked > slider {
   background-color: @accent_bg_color;
   color: @accent_fg_color;
 }
-/* A gap above each group of pages: look, windows, devices, behaviour. */
-.um-nav > row.um-nav-group { margin-top: 14px; }
+.um-nav > header { padding: 0; }
+.um-nav-group {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.72;
+  padding: 16px 12px 4px 12px;
+}
+.um-side-footer {
+  border-top: 1px solid alpha(currentColor, 0.1);
+  margin: 0 12px;
+  padding: 8px 0 12px 0;
+}
+.um-switch-row { padding: 4px 12px; min-height: 32px; font-weight: 600; }
 .um-config-path {
-  margin: 6px 12px 12px 18px;
-  padding: 6px 10px;
+  margin-top: 4px;
+  padding: 4px 12px;
   border-radius: 6px;
   font-size: 12px;
   font-weight: 400;
 }
-.um-config-path label { opacity: 0.65; }
-.um-config-path:hover label { opacity: 0.9; }
-.um-path-status { font-size: 11px; }
+.um-config-path label { opacity: 0.72; }
+.um-config-path:hover label { opacity: 1; }
+.um-path-status { font-size: 12px; }
 
-/* Page title and tabs */
-.um-page-title { font-size: 20px; font-weight: 700; color: @accent_color; }
-.um-page-title-icon { color: @accent_color; -gtk-icon-size: 20px; }
-button.um-help { min-width: 32px; min-height: 32px; padding: 0; border-radius: 6px; opacity: 0.75; }
-button.um-help:hover { opacity: 1; }
-.um-tab {
-  min-height: 36px;
-  padding: 0 11px;
-  border-radius: 6px;
-  border: 1px solid alpha(currentColor, 0.15);
-  background: alpha(currentColor, 0.04);
-  font-weight: 400;
+/* Switches. On: accent track, dark knob, like Noctalia. Off: an outlined
+ * track with a light knob, so both stay visible (3:1). */
+switch {
+  background: none;
+  border: 2px solid alpha(currentColor, 0.55);
+}
+switch > slider {
+  background: alpha(currentColor, 0.8);
   box-shadow: none;
 }
-.um-tab:checked {
-  background: @accent_bg_color;
-  color: @accent_fg_color;
-  border-color: @accent_bg_color;
-}
+switch:checked { background: @accent_bg_color; border-color: @accent_bg_color; }
+switch:checked > slider { background: @accent_fg_color; }
 
-/* Cards */
-.um-card {
-  border: 1px solid alpha(currentColor, 0.15);
-  border-radius: 10px;
-  padding: 4px 14px 10px 14px;
+/* Tabs under the page title, underlined like a tab bar */
+.um-tabs-slot { padding: 0 32px; border-bottom: 1px solid alpha(currentColor, 0.1); }
+.um-tabbar { margin-left: -12px; }
+.um-tab {
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 0;
   background: none;
+  box-shadow: none;
+  border-bottom: 2px solid transparent;
+  font-weight: 400;
+  color: alpha(currentColor, 0.72);
 }
-.um-card { transition: background-color 400ms ease-out; }
-.um-card.um-flash { background-color: alpha(@accent_bg_color, 0.14); }
-.um-card-header { padding: 8px 0; min-height: 0; color: inherit; }
-button.um-show-on-page { font-weight: 400; font-size: 13px; padding: 2px 8px; min-height: 0; }
-.um-card-header:hover, .um-card-header:active { background: none; }
-.um-card-title { font-size: 16px; font-weight: 700; color: @window_fg_color; opacity: 1; }
-.um-card-description { font-size: 13px; opacity: 0.7; margin-bottom: 4px; }
+.um-tab:hover { color: currentColor; background: alpha(currentColor, 0.05); }
+.um-tab:checked {
+  background: none;
+  color: @window_fg_color;
+  font-weight: 600;
+  border-bottom-color: @accent_bg_color;
+}
+.um-tab-dot {
+  min-width: 8px; min-height: 8px;
+  border-radius: 4px;
+  background: @warning_color;
+}
 
-.um-card list.boxed-list,
-.um-card list.boxed-list > row,
-.um-card list.boxed-list > row:not(:last-child) {
+/* Sections: one list of rows on a surface */
+.um-section { transition: background-color 400ms ease-out; border-radius: 10px; }
+.um-section.um-flash { background-color: alpha(@accent_bg_color, 0.14); }
+.um-section-header { min-height: 32px; }
+.um-section-title { font-size: 16px; font-weight: 700; }
+.um-section-description { font-size: 14px; opacity: 0.72; }
+button.um-show-on-page { font-weight: 400; padding: 4px 8px; min-height: 0; }
+
+.um-section list.boxed-list {
+  background: @card_bg_color;
+  border: 1px solid alpha(currentColor, 0.1);
+  border-radius: 10px;
+  box-shadow: none;
+  padding: 0 16px;
+}
+.um-section list.boxed-list > row {
   background: none;
   box-shadow: none;
   border: none;
-}
-.um-card preferencesgroup > box { border-spacing: 0; }
-.um-card preferencesgroup > box > box.header { margin: 0; padding: 0; }
-.um-card list.boxed-list > row {
   min-height: 0;
   padding: 0;
 }
-.um-card list.boxed-list > row > box.header {
-  min-height: 0;
-  padding: 2px 0;
-}
-.um-card list.boxed-list > row > box.header > box.title { border-spacing: 1px; padding: 4px 0; margin-top: 0; margin-bottom: 0; }
-.um-card list.boxed-list > row:hover { background: none; }
-.um-card row .title {
-  font-size: 14px;
-  font-weight: 700;
-  color: @window_fg_color;
-}
-.um-card row .subtitle {
-  font-size: 14px;
-  font-weight: 400;
-  opacity: 0.72;
-}
+.um-section list.boxed-list > row:not(:first-child) { border-top: 1px solid alpha(currentColor, 0.1); }
+.um-section preferencesgroup > box { border-spacing: 0; }
+.um-section preferencesgroup > box > box.header { margin: 0; padding: 0; }
+.um-section list.boxed-list > row > box.header { min-height: 0; padding: 8px 0; }
+.um-section list.boxed-list > row > box.header > box.title { border-spacing: 2px; padding: 4px 0; margin: 0; }
+.um-section list.boxed-list > row:hover { background: none; }
+.um-section list.boxed-list > row.activatable:hover { background: alpha(currentColor, 0.04); }
+.um-section row .title { font-size: 14px; font-weight: 600; }
+.um-section row .subtitle { font-size: 14px; font-weight: 400; opacity: 0.72; }
 
-/* An unsaved change: an accent bar on the row's left edge. */
-.um-card list.boxed-list > row.um-changed { box-shadow: inset 3px 0 @accent_bg_color; }
+/* An unsaved change: an accent bar on the row's left edge (the tab dot and
+ * the save bar say it in words too). */
+.um-section list.boxed-list > row.um-changed { box-shadow: inset 3px 0 @accent_bg_color; }
 
 /* Override badge: works on dark and light palettes, since it mixes the
  * accent with the text colour rather than with white. */
 .um-badge {
   background: mix(@accent_fg_color, @accent_bg_color, 0.28);
   color: mix(@accent_bg_color, @window_fg_color, 0.45);
-  font-size: 13px;
-  font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.um-badge-unsaved {
+  background: alpha(@warning_color, 0.16);
+  color: @warning_color;
 }
 
 /* Segmented buttons and steppers */
 .um-segmented {
   border-radius: 6px;
-  background: alpha(currentColor, 0.06);
+  border: 1px solid alpha(currentColor, 0.55);
 }
 .um-segmented > button, .um-segmented > entry {
-  min-height: 34px;
+  min-height: 32px;
   border-radius: 0;
   padding: 0 12px;
   background: none;
   box-shadow: none;
   border: none;
-  border-left: 1px solid alpha(currentColor, 0.1);
+  border-left: 1px solid alpha(currentColor, 0.2);
   font-weight: 400;
 }
-.um-segmented > :first-child { border-left: none; border-radius: 6px 0 0 6px; }
-.um-segmented > :last-child { border-radius: 0 6px 6px 0; }
+.um-segmented > :first-child { border-left: none; border-radius: 5px 0 0 5px; }
+.um-segmented > :last-child { border-radius: 0 5px 5px 0; }
 .um-segmented > button:checked {
   background: @accent_bg_color;
   color: @accent_fg_color;
 }
 .um-segmented > entry { min-width: 56px; }
 
-/* Dropdowns and plain buttons in rows, outlined like Noctalia's */
-.um-card row dropdown > button,
-.um-card row button.um-outline {
-  min-height: 36px;
+/* Dropdowns, text fields and plain buttons in rows, outlined */
+.um-section row dropdown > button,
+.um-section row button.um-outline,
+.um-section row entry.um-text {
+  min-height: 32px;
   border-radius: 6px;
-  border: 1px solid alpha(currentColor, 0.18);
+  border: 1px solid alpha(currentColor, 0.55);
   background: none;
   box-shadow: none;
   font-weight: 400;
 }
-.um-card row entry.um-text {
-  min-height: 36px;
-  border-radius: 6px;
-  border: 1px solid alpha(currentColor, 0.18);
-  background: none;
-  box-shadow: none;
-}
-.um-card row button.um-reset { font-weight: 400; padding: 4px 6px; min-height: 0; }
+.um-section row button.um-reset { min-width: 32px; min-height: 32px; padding: 0; border-radius: 6px; }
 
 .um-value { min-width: 40px; font-feature-settings: "tnum"; }
 
+scale > trough { background: alpha(currentColor, 0.3); }
 scale > trough > highlight { background: @accent_bg_color; }
 scale > trough > slider { background: @accent_bg_color; box-shadow: none; border: none; }
 
@@ -203,56 +213,70 @@ scale > trough > slider { background: @accent_bg_color; box-shadow: none; border
 .um-keycap {
   font-size: 12px;
   font-weight: 600;
-  padding: 2px 7px;
-  min-width: 14px;
-  border-radius: 5px;
-  border: 1px solid alpha(currentColor, 0.2);
+  padding: 2px 8px;
+  min-width: 12px;
+  border-radius: 6px;
+  border: 1px solid alpha(currentColor, 0.4);
   border-bottom-width: 2px;
   background: alpha(currentColor, 0.05);
 }
-button.um-chord { padding: 3px 4px; min-height: 0; border-radius: 6px; }
-.um-chord-plus { opacity: 0.5; font-size: 12px; }
-.um-chord-or { opacity: 0.55; font-size: 12px; margin: 0 2px; }
-.um-bind-action { font-size: 14px; }
+button.um-chord { padding: 4px; min-height: 0; border-radius: 6px; }
+.um-chord-plus { opacity: 0.72; font-size: 12px; }
+.um-chord-or { opacity: 0.72; font-size: 12px; margin: 0 4px; }
+.um-bind-action { font-size: 14px; font-weight: 600; }
 
 /* Info notes inside a page, such as "You're using the default shortcuts" */
 .um-note {
   border-radius: 10px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   background: alpha(@accent_bg_color, 0.12);
 }
 .um-note label { font-size: 14px; }
 
 /* Empty lists */
-.um-empty { padding: 10px 0 6px 0; }
+.um-empty { padding: 12px 0 8px 0; }
 .um-empty .um-empty-title { font-weight: 700; font-size: 14px; }
 .um-empty .um-empty-text { font-size: 14px; opacity: 0.72; }
 .um-empty .um-empty-example {
   font-family: monospace;
-  font-size: 13px;
+  font-size: 12px;
   opacity: 0.8;
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-radius: 6px;
   background: alpha(currentColor, 0.05);
 }
 button.um-add {
-  min-height: 34px;
+  min-height: 32px;
   border-radius: 6px;
-  border: 1px solid alpha(currentColor, 0.18);
+  border: 1px solid alpha(currentColor, 0.55);
   background: none;
   font-weight: 400;
   padding: 0 12px;
 }
 
+/* The save bar */
+.um-save-bar {
+  margin: 0 32px 24px 32px;
+  padding: 8px 8px 8px 16px;
+  min-height: 40px;
+  border-radius: 10px;
+  background: @popover_bg_color;
+  border: 1px solid alpha(currentColor, 0.15);
+  box-shadow: 0 4px 16px alpha(black, 0.3);
+}
+.um-save-count { font-weight: 600; }
+.um-save-summary { font-size: 12px; opacity: 0.72; }
+.um-save-bar button { min-height: 32px; border-radius: 6px; padding: 0 16px; font-weight: 600; }
+
 /* Displays: the arrangement area */
 .um-monitor {
   border-radius: 6px;
-  border: 1px solid alpha(currentColor, 0.35);
+  border: 1px solid alpha(currentColor, 0.55);
   background: alpha(@accent_bg_color, 0.22);
 }
 .um-monitor.um-dragging { background: alpha(@accent_bg_color, 0.45); border-color: @accent_bg_color; }
 .um-monitor label { font-size: 12px; }
-.um-monitor .um-monitor-name { font-weight: 700; font-size: 13px; }
+.um-monitor .um-monitor-name { font-weight: 700; font-size: 12px; }
 .um-arrange {
   border-radius: 10px;
   background: alpha(currentColor, 0.04);

@@ -1,155 +1,191 @@
-//! The Noctalia-style page body: a title, pill tabs and collapsible cards.
+//! The page body: underline tabs, one section at a time.
 //!
 //! Pages still build `adw::PreferencesGroup`s; `Page::add` lifts each
-//! group's title, description and header suffix into a card header and
-//! puts the rows in a revealer. A group with no title is added as it is.
+//! group's title, description and header suffix into a section and puts
+//! its rows in one list. A group with no title is added as it is, above
+//! the sections, and always shows.
 //!
-//! Like Noctalia's settings, only the first card starts open, and there is
-//! one tab per card: picking a tab opens that card, closes the others and
-//! scrolls to it.
+//! With two or more sections the page shows a tab per section and only the
+//! selected one. A tab gets a dot while its section has unsaved changes.
+//! "Show all" mode (search results, or a page filtering its own rows)
+//! stacks every section under its title instead.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use adw::prelude::*;
 
 thread_local! {
-    /// Cards the user opened or closed, as "page/title", so a rebuilt page
-    /// keeps them.
-    static OPEN: RefCell<HashMap<String, bool>> = RefCell::default();
+    /// The selected tab of each page, by section title, so a rebuilt page
+    /// keeps it.
+    static SELECTED: RefCell<HashMap<String, String>> = RefCell::default();
 }
 
-fn remembered(key: &str) -> Option<bool> {
-    OPEN.with(|o| o.borrow().get(key).copied())
+fn remembered(page: &str) -> Option<String> {
+    SELECTED.with(|s| s.borrow().get(page).cloned())
 }
 
-fn remember(key: &str, open: bool) {
-    OPEN.with(|o| o.borrow_mut().insert(key.to_owned(), open));
+fn remember(page: &str, title: &str) {
+    SELECTED.with(|s| s.borrow_mut().insert(page.to_owned(), title.to_owned()));
 }
 
-/// One collapsible card, as `Page::add` returns it.
+struct Inner {
+    id: String,
+    root: gtk::Box,
+    tabbar: gtk::Box,
+    sections: RefCell<Vec<Card>>,
+    tabs: RefCell<Vec<Tab>>,
+    active: Cell<usize>,
+    show_all: Cell<bool>,
+    /// Search results: always stacked, and never remembered.
+    stacked: bool,
+}
+
+#[derive(Clone)]
+struct Tab {
+    button: gtk::ToggleButton,
+    dot: gtk::Box,
+}
+
+/// One section of a page, as `Page::add` returns it.
 #[derive(Clone)]
 pub struct Card {
-    key: String,
     title: String,
     root: gtk::Box,
-    revealer: gtk::Revealer,
-    chevron: gtk::Image,
-    toggle: gtk::Button,
+    header: gtk::Box,
+    title_label: gtk::Label,
+    has_suffix: bool,
+    content: gtk::Box,
+    /// False while a page filter hides this section.
+    matches: Rc<Cell<bool>>,
+    page: Weak<Inner>,
 }
 
 impl Card {
-    pub fn widget(&self) -> &gtk::Box {
-        &self.root
-    }
-
-    pub fn set_open(&self, open: bool) {
-        self.revealer.set_reveal_child(open);
-        self.chevron.set_icon_name(Some(chevron_icon(open)));
-        self.toggle
-            .set_tooltip_text(Some(if open { "Collapse" } else { "Expand" }));
-        self.toggle
-            .update_state(&[gtk::accessible::State::Expanded(Some(open))]);
-        remember(&self.key, open);
+    /// Hide or show this section while the page filters its rows.
+    pub fn set_matches(&self, matches: bool) {
+        self.matches.set(matches);
+        if let Some(p) = self.page.upgrade() {
+            p.apply();
+        }
     }
 }
 
+impl Inner {
+    fn select(&self, i: usize) {
+        self.active.set(i);
+        if !self.stacked {
+            if let Some(c) = self.sections.borrow().get(i) {
+                remember(&self.id, &c.title);
+            }
+        }
+        if let Some(t) = self.tabs.borrow().get(i) {
+            if !t.button.is_active() {
+                t.button.set_active(true);
+            }
+        }
+        self.apply();
+        scroll_top(&self.root);
+    }
+
+    /// Show the sections that the mode, the selected tab and any filter allow.
+    fn apply(&self) {
+        let sections = self.sections.borrow();
+        let all = self.show_all.get() || self.stacked || sections.len() < 2;
+        self.tabbar.set_visible(!all && !sections.is_empty());
+        let active = self.active.get();
+        for (i, c) in sections.iter().enumerate() {
+            c.root.set_visible(c.matches.get() && (all || i == active));
+            // In tab mode the tab names the section, so the header only
+            // shows for buttons such as "Add".
+            c.title_label.set_visible(all);
+            c.header.set_visible(all || c.has_suffix);
+        }
+    }
+}
+
+#[derive(Clone)]
 pub struct Page {
-    id: String,
-    root: gtk::Box,
-    /// Title row and tabs.
-    head: gtk::Box,
-    title_row: gtk::Box,
-    cards: Rc<RefCell<Vec<Card>>>,
-    tabs: Rc<RefCell<Vec<gtk::ToggleButton>>>,
+    inner: Rc<Inner>,
 }
 
 impl Page {
-    pub fn new(id: &str, icon: &str, title: &str) -> Self {
+    /// A settings page, with tabs once it has two or more sections.
+    pub fn new(id: &str) -> Self {
+        Self::build(id, false)
+    }
+
+    /// Search results: every section stacked under its title.
+    pub fn stacked(id: &str) -> Self {
+        Self::build(id, true)
+    }
+
+    fn build(id: &str, stacked: bool) -> Self {
         let root = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
-            .spacing(14)
-            .margin_top(12)
+            .spacing(16)
+            .margin_top(16)
             .margin_bottom(24)
-            .margin_start(28)
-            .margin_end(28)
+            .margin_start(32)
+            .margin_end(32)
             .build();
-        let head = gtk::Box::builder()
-            .orientation(gtk::Orientation::Vertical)
-            .spacing(14)
+        let tabbar = gtk::Box::builder()
+            .spacing(4)
+            .css_classes(["um-tabbar"])
+            .accessible_role(gtk::AccessibleRole::TabList)
+            .visible(false)
             .build();
-        let row = gtk::Box::new(gtk::Orientation::Horizontal, 10);
-        let img = gtk::Image::from_icon_name(icon);
-        img.add_css_class("um-page-title-icon");
-        row.append(&img);
-        row.append(
-            &gtk::Label::builder()
-                .label(title)
-                .xalign(0.0)
-                .css_classes(["um-page-title"])
-                .accessible_role(gtk::AccessibleRole::Heading)
-                .build(),
-        );
-        head.append(&row);
-        root.append(&head);
         Self {
-            id: id.to_owned(),
-            root,
-            head,
-            title_row: row,
-            cards: Rc::default(),
-            tabs: Rc::default(),
+            inner: Rc::new(Inner {
+                id: id.to_owned(),
+                root,
+                tabbar,
+                sections: RefCell::default(),
+                tabs: RefCell::default(),
+                active: Cell::new(0),
+                show_all: Cell::new(false),
+                stacked,
+            }),
         }
     }
 
-    /// A help button at the end of the title row that opens `url`.
-    pub fn set_help(&self, url: &str) {
-        self.title_row.append(&gtk::Box::builder().hexpand(true).build());
-        let b = gtk::Button::builder()
-            .icon_name("um-help-circle-symbolic")
-            .tooltip_text("Umbriel documentation for this page")
-            .valign(gtk::Align::Center)
-            .css_classes(["flat", "um-help"])
-            .build();
-        b.update_property(&[gtk::accessible::Property::Label("Documentation")]);
-        let url = url.to_owned();
-        b.connect_clicked(move |b| {
-            let window = b.root().and_downcast::<gtk::Window>();
-            gtk::UriLauncher::new(&url).launch(window.as_ref(), gtk::gio::Cancellable::NONE, |_| {});
-        });
-        self.title_row.append(&b);
+    /// The tab bar, which the window shows under the page title.
+    pub fn tabbar(&self) -> gtk::Box {
+        self.inner.tabbar.clone()
     }
 
-    /// Open the card with this title, scroll to it and flash it briefly,
-    /// for a search result's "Show on page".
+    /// Stack every section under its title (true), or go back to tabs.
+    pub fn set_show_all(&self, all: bool) {
+        self.inner.show_all.set(all);
+        self.inner.apply();
+    }
+
+    /// Show the section with this title and flash it briefly, for a search
+    /// result's "Show on page".
     pub fn focus(&self, title: &str) {
-        let cards = self.cards.borrow().clone();
-        let Some(i) = cards.iter().position(|c| c.title == title) else {
+        let Some(i) = self.inner.sections.borrow().iter().position(|c| c.title == title) else {
             return;
         };
-        cards[i].set_open(true);
-        select_tab(&cards, &self.tabs.borrow(), title);
-        let root = cards[i].root.clone();
+        self.inner.select(i);
+        let root = self.inner.sections.borrow()[i].root.clone();
         root.add_css_class("um-flash");
-        gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(1600), {
-            let r = root.clone();
-            move || r.remove_css_class("um-flash")
+        gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(1600), move || {
+            root.remove_css_class("um-flash")
         });
-        scroll_to(root);
     }
 
     /// Add any widget (status page, link) as it is.
     pub fn append(&self, w: &impl IsA<gtk::Widget>) {
-        self.root.append(w);
+        self.inner.root.append(w);
     }
 
-    /// Add a group as a collapsible card. A group with no title is added as
-    /// it is, and gives `None`.
+    /// Add a group as a section. A group with no title is added as it is,
+    /// and gives `None`.
     pub fn add(&self, group: &adw::PreferencesGroup) -> Option<Card> {
         let title = group.title();
         if title.is_empty() {
-            self.root.append(group);
+            self.inner.root.append(group);
             return None;
         }
         let description = group.description().filter(|d| !d.is_empty());
@@ -157,164 +193,144 @@ impl Page {
         group.set_title("");
         group.set_description(None);
         group.set_header_suffix(None::<&gtk::Widget>);
-        let first = self.cards.borrow().is_empty();
-        let (card, content) = self.card(&title, description.as_deref(), suffix.as_ref(), first);
-        content.append(group);
-        self.root.append(&card.root);
-        self.cards.borrow_mut().push(card.clone());
-        Some(card)
-    }
 
-    fn card(
-        &self,
-        title: &str,
-        description: Option<&str>,
-        suffix: Option<&gtk::Widget>,
-        first: bool,
-    ) -> (Card, gtk::Box) {
-        let key = format!("{}/{title}", self.id);
-        let open = remembered(&key).unwrap_or(first);
-
-        let chevron = gtk::Image::from_icon_name(chevron_icon(open));
-        let label = gtk::Label::builder()
-            .label(title)
+        let title_label = gtk::Label::builder()
+            .label(title.as_str())
             .xalign(0.0)
             .hexpand(true)
-            .css_classes(["um-card-title"])
+            .css_classes(["um-section-title"])
+            .accessible_role(gtk::AccessibleRole::Heading)
             .build();
-        let inner = gtk::Box::new(gtk::Orientation::Horizontal, 8);
-        inner.append(&label);
-        inner.append(&chevron);
-        let toggle = gtk::Button::builder()
-            .child(&inner)
-            .hexpand(true)
-            .css_classes(["flat", "um-card-header"])
-            .build();
-        toggle.update_property(&[gtk::accessible::Property::Label(title)]);
-        let header = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        header.append(&toggle);
-        if let Some(s) = suffix {
+        let header = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        header.add_css_class("um-section-header");
+        header.append(&title_label);
+        if let Some(s) = &suffix {
             s.set_valign(gtk::Align::Center);
+            s.set_halign(gtk::Align::End);
+            s.set_hexpand(true);
             header.append(s);
         }
 
-        let content = gtk::Box::new(gtk::Orientation::Vertical, 4);
+        let content = gtk::Box::new(gtk::Orientation::Vertical, 8);
         if let Some(d) = description {
             content.append(
                 &gtk::Label::builder()
-                    .label(d)
+                    .label(d.as_str())
                     .wrap(true)
                     .xalign(0.0)
-                    .css_classes(["um-card-description"])
+                    .css_classes(["um-section-description"])
                     .build(),
             );
         }
-        let revealer = gtk::Revealer::builder()
-            .child(&content)
-            .transition_type(gtk::RevealerTransitionType::SlideDown)
-            .transition_duration(150)
-            .build();
+        content.append(group);
 
         let root = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
-            .css_classes(["um-card"])
+            .spacing(8)
+            .css_classes(["um-section"])
             .build();
         root.append(&header);
-        root.append(&revealer);
+        root.append(&content);
+        self.inner.root.append(&root);
 
         let card = Card {
-            key,
-            title: title.to_owned(),
+            title: title.to_string(),
             root,
-            revealer,
-            chevron,
-            toggle: toggle.clone(),
+            header,
+            title_label,
+            has_suffix: suffix.is_some(),
+            content,
+            matches: Rc::new(Cell::new(true)),
+            page: Rc::downgrade(&self.inner),
         };
-        card.set_open(open);
-
-        let (c, cards, tabs) = (card.clone(), self.cards.clone(), self.tabs.clone());
-        toggle.connect_clicked(move |_| {
-            let open = !c.revealer.reveals_child();
-            c.set_open(open);
-            if open {
-                select_tab(&cards.borrow(), &tabs.borrow(), &c.title);
-            }
-        });
-        (card, content)
+        self.inner.sections.borrow_mut().push(card.clone());
+        Some(card)
     }
 
+    /// Mark the tabs whose section has unsaved changes.
+    pub fn update_marks(&self) {
+        let sections = self.inner.sections.borrow();
+        for (c, t) in sections.iter().zip(self.inner.tabs.borrow().iter()) {
+            let changed = has_changed_row(c.content.upcast_ref());
+            t.dot.set_visible(changed);
+            let desc = if changed { "Has unsaved changes" } else { "" };
+            t.button
+                .update_property(&[gtk::accessible::Property::Description(desc)]);
+            t.button
+                .set_tooltip_text(changed.then_some("Has unsaved changes"));
+        }
+    }
+
+    /// Finish the page: make the tabs and pick the remembered one.
     pub fn widget(&self) -> gtk::Widget {
-        let cards = self.cards.borrow().clone();
-        if cards.len() >= 2 {
-            let bar = gtk::FlowBox::builder()
-                .selection_mode(gtk::SelectionMode::None)
-                .column_spacing(4)
-                .row_spacing(4)
-                .max_children_per_line(30)
-                .homogeneous(false)
-                .build();
-            let active = cards.iter().position(|c| c.revealer.reveals_child()).unwrap_or(0);
+        let inner = &self.inner;
+        let sections = inner.sections.borrow().clone();
+        if sections.len() >= 2 && !inner.stacked {
+            let active = remembered(&inner.id)
+                .and_then(|t| sections.iter().position(|c| c.title == t))
+                .unwrap_or(0);
+            inner.active.set(active);
             let mut first: Option<gtk::ToggleButton> = None;
-            for (i, card) in cards.iter().enumerate() {
+            for (i, c) in sections.iter().enumerate() {
+                let dot = gtk::Box::builder()
+                    .css_classes(["um-tab-dot"])
+                    .valign(gtk::Align::Center)
+                    .visible(false)
+                    .build();
+                let inside = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+                inside.append(&gtk::Label::new(Some(&c.title)));
+                inside.append(&dot);
                 let b = gtk::ToggleButton::builder()
-                    .label(&card.title)
+                    .child(&inside)
                     .active(i == active)
                     .css_classes(["um-tab"])
+                    .accessible_role(gtk::AccessibleRole::Tab)
                     .build();
+                b.update_property(&[gtk::accessible::Property::Label(&c.title)]);
                 match &first {
                     Some(f) => b.set_group(Some(f)),
                     None => first = Some(b.clone()),
                 }
-                let all = self.cards.clone();
-                b.connect_clicked(move |_| show_only(&all.borrow(), i));
-                bar.append(&gtk::FlowBoxChild::builder().child(&b).focusable(false).build());
-                self.tabs.borrow_mut().push(b);
+                let weak = Rc::downgrade(inner);
+                b.connect_toggled(move |b| {
+                    if b.is_active() {
+                        if let Some(p) = weak.upgrade() {
+                            if p.active.get() != i {
+                                p.select(i);
+                            }
+                        }
+                    }
+                });
+                inner.tabbar.append(&b);
+                inner.tabs.borrow_mut().push(Tab { button: b, dot });
             }
-            self.head.append(&bar);
         }
-        self.root.clone().upcast()
+        inner.apply();
+        self.update_marks();
+        inner.root.clone().upcast()
     }
 }
 
-/// Mark the tab of the card with this title, without opening anything.
-fn select_tab(cards: &[Card], tabs: &[gtk::ToggleButton], title: &str) {
-    if let Some(i) = cards.iter().position(|c| c.title == title) {
-        if let Some(t) = tabs.get(i) {
-            t.set_active(true);
-        }
+fn has_changed_row(w: &gtk::Widget) -> bool {
+    if w.has_css_class("um-changed") {
+        return true;
     }
-}
-
-/// Open card `i`, close the rest, and scroll it to the top.
-fn show_only(cards: &[Card], i: usize) {
-    for (j, c) in cards.iter().enumerate() {
-        c.set_open(j == i);
-    }
-    let Some(card) = cards.get(i) else { return };
-    scroll_to(card.root.clone());
-}
-
-/// Scroll a card to the top of the page.
-fn scroll_to(root: gtk::Box) {
-    // Wait for the other cards to finish closing, so the position is final.
-    gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(200), move || {
-        let Some(sw) = root
-            .ancestor(gtk::ScrolledWindow::static_type())
-            .and_downcast::<gtk::ScrolledWindow>()
-        else {
-            return;
-        };
-        let Some(child) = sw.child() else { return };
-        if let Some(p) = root.compute_point(&child, &gtk::graphene::Point::new(0.0, 0.0)) {
-            sw.vadjustment().set_value((p.y() as f64 - 12.0).max(0.0));
+    let mut child = w.first_child();
+    while let Some(c) = child {
+        if has_changed_row(&c) {
+            return true;
         }
-    });
+        child = c.next_sibling();
+    }
+    false
 }
 
-fn chevron_icon(open: bool) -> &'static str {
-    if open {
-        "um-chevron-up-symbolic"
-    } else {
-        "um-chevron-down-symbolic"
+/// Scroll the page back to the top after a tab change.
+fn scroll_top(root: &gtk::Box) {
+    if let Some(sw) = root
+        .ancestor(gtk::ScrolledWindow::static_type())
+        .and_downcast::<gtk::ScrolledWindow>()
+    {
+        sw.vadjustment().set_value(0.0);
     }
 }

@@ -32,6 +32,9 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.0" date="2026-12-08">
+      <description><p>A cleaner layout: search, pages and view switches live in the sidebar, each page shows one section at a time under tabs, and a save bar appears while you have unsaved changes. Switches, fields and buttons are easier to see.</p></description>
+    </release>
     <release version="0.4.1" date="2026-12-07">
       <description><p>Fixes the display arrangement flickering while you drag a monitor.</p></description>
     </release>
